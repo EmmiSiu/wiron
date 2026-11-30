@@ -75,11 +75,13 @@ Objetivo: ampliar cobertura de herramientas y reutilizar configuraciones. (PR #9
       (deauth masivo = DoS/targeting masivo, fuera del alcance ético de WIRON).
 - [x] Tests (140 en total) + PR.
 
-## Sprint 6 — Afinar install.sh (tras pruebas reales) `[ ]`
-Objetivo: incorporar lo aprendido en el hardware real.
-- [ ] Ajustes de paquetes/drivers según lo que surja del Sprint 4.
-- [ ] Opcional: instalación guiada de drivers DKMS (Realtek 88XXAU) con detección.
-- [ ] PR.
+## Sprint 6 — Afinar install.sh `[~]`
+Objetivo: incorporar lo aprendido en el hardware real. (PR #10)
+Mejoras proactivas hechas; el afinado dirigido por pruebas espera al Sprint 4.
+- [x] `--with-drivers`: instala DKMS opcionales (Realtek 88XXAU).
+- [x] Verificación post-instalación con `wiron doctor`.
+- [x] Mensajes finales apuntan a `wiron quickstart`.
+- [ ] Ajustes dirigidos por lo que surja de tu ejecución real del Sprint 4.
 
 ---
 

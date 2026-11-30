@@ -10,6 +10,7 @@
 #   sudo ./install.sh                 # instalación completa interactiva
 #   sudo WIRON_ASSUME_YES=1 ./install.sh   # sin preguntas (CI / Docker)
 #   ./install.sh --no-apt             # omitir apt (solo entorno Python)
+#   sudo ./install.sh --with-drivers  # además, drivers DKMS (Realtek 88XXAU)
 #
 set -euo pipefail
 
@@ -19,11 +20,13 @@ set -euo pipefail
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASSUME_YES="${WIRON_ASSUME_YES:-0}"
 DO_APT=1
+WITH_DRIVERS=0
 
 for arg in "$@"; do
   case "$arg" in
     --no-apt) DO_APT=0 ;;
     --yes|-y) ASSUME_YES=1 ;;
+    --with-drivers) WITH_DRIVERS=1 ;;
     *) echo "Argumento desconocido: $arg" >&2; exit 2 ;;
   esac
 done
@@ -67,6 +70,13 @@ APT_PACKAGES=(
   bettercap kismet
 )
 
+# Drivers DKMS opcionales (adaptadores USB fuera del árbol del kernel).
+# Se instalan solo con --with-drivers; el paquete puede no existir en todos los
+# repos, por lo que su fallo no aborta la instalación.
+DRIVER_PACKAGES=(
+  realtek-rtl88xxau-dkms
+)
+
 install_apt() {
   if [ "$(id -u)" -ne 0 ]; then
     err "Se requieren privilegios de root para instalar paquetes (usa sudo) o pasa --no-apt."
@@ -82,6 +92,12 @@ install_apt() {
   # Instala lo que exista; no aborta si algún paquete no está en el repo.
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     "${APT_PACKAGES[@]}" || warn "Algunos paquetes no se pudieron instalar; continúa."
+
+  if [ "$WITH_DRIVERS" -eq 1 ]; then
+    log "Instalando drivers DKMS opcionales…"
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+      "${DRIVER_PACKAGES[@]}" || warn "Algún driver DKMS no se pudo instalar; revisa tu chipset."
+  fi
 }
 
 if [ "$DO_APT" -eq 1 ]; then
@@ -131,13 +147,21 @@ elif [ -f /usr/share/wordlists/rockyou.txt ] && [ ! -e "${WORDLIST_DIR}/rockyou.
 fi
 
 # --------------------------------------------------------------------------- #
+#  Verificación post-instalación (preflight)
+# --------------------------------------------------------------------------- #
+log "Verificando con 'wiron doctor'…"
+wiron --no-banner doctor || warn "Revisa los avisos de 'wiron doctor' arriba."
+
+# --------------------------------------------------------------------------- #
 #  Final
 # --------------------------------------------------------------------------- #
 log "Instalación completada."
 echo
 echo "  Activa el entorno:   source ${VENV_DIR}/bin/activate"
-echo "  Ejecuta WIRON:       wiron            (TUI)"
-echo "                       wiron interfaces (listar)"
-echo "                       wiron tools      (estado de herramientas)"
+echo "  Primer uso guiado:   sudo wiron quickstart"
+echo "  Previsualizar:       sudo wiron --dry-run quickstart"
+echo "  Diagnóstico:         sudo wiron doctor"
+echo
+echo "  Drivers DKMS (Realtek 88XXAU): reinstala con  sudo ./install.sh --with-drivers"
 echo
 warn "Recuerda: usa WIRON solo sobre redes propias o con autorización explícita."
