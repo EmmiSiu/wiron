@@ -9,10 +9,15 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, RichLog, Static
 
-from wiron.core.models import WifiInterface
+from wiron.authorization import is_acknowledged
+from wiron.core.injection import InjectionTestResult
+from wiron.core.models import Network, WifiInterface
 from wiron.core.selector import ScoredInterface
 from wiron.disclaimer import SHORT_BANNER
+from wiron.modules.hashcat import CrackResult
+from wiron.reporting import EngagementReport
 from wiron.services import WironService
+from wiron.tui.attack import AttackScreen
 
 
 class WironApp(App):
@@ -37,7 +42,10 @@ class WironApp(App):
         ("r", "refresh", "Refrescar"),
         ("m", "toggle_monitor", "Monitor on/off"),
         ("s", "scan", "Escanear"),
+        ("i", "inject_test", "Test inyección"),
+        ("a", "attack", "Ataques"),
         ("t", "tool_status", "Herramientas"),
+        ("R", "report", "Reporte"),
         ("q", "quit", "Salir"),
     ]
 
@@ -45,6 +53,20 @@ class WironApp(App):
         super().__init__()
         self.service = service or WironService()
         self._rows: list[WifiInterface] = []
+        # Estado de sesión acumulado para el reporte.
+        self.session_networks: list[Network] = []
+        self.session_credentials: list[CrackResult] = []
+        self.session_captures: list[str] = []
+        self.session_injection: InjectionTestResult | None = None
+
+    # ------------------------------------------------------------------ #
+    #  Estado de sesión (lo alimentan también las pantallas de ataque)
+    # ------------------------------------------------------------------ #
+    def record_capture(self, path: str) -> None:
+        self.session_captures.append(path)
+
+    def record_credential(self, cred: CrackResult) -> None:
+        self.session_credentials.append(cred)
 
     # ------------------------------------------------------------------ #
     #  Composición de la interfaz
@@ -113,6 +135,31 @@ class WironApp(App):
     def action_tool_status(self) -> None:
         self._worker_tool_status()
 
+    def action_inject_test(self) -> None:
+        iface = self._selected_interface()
+        if iface is None:
+            self._write_log("[red]Selecciona una interfaz (en modo monitor).[/red]")
+            return
+        if not iface.is_monitor:
+            self._write_log("[yellow]La interfaz debe estar en modo monitor (pulsa m).[/yellow]")
+            return
+        self._write_log(f"Probando inyección en {iface.name}…")
+        self._worker_inject_test(iface.name)
+
+    def action_attack(self) -> None:
+        iface = self._selected_interface()
+        if iface is None:
+            self._write_log("[red]Selecciona una interfaz (en modo monitor) para atacar.[/red]")
+            return
+        if not iface.is_monitor:
+            self._write_log("[yellow]Activa el modo monitor antes de atacar (pulsa m).[/yellow]")
+            return
+        self.push_screen(AttackScreen(self.service, iface.name, self.service.scope()))
+
+    def action_report(self) -> None:
+        self._write_log("Generando reporte…")
+        self._worker_report()
+
     # ------------------------------------------------------------------ #
     #  Workers (hilos; actualizan la UI vía call_from_thread)
     # ------------------------------------------------------------------ #
@@ -180,6 +227,41 @@ class WironApp(App):
             self.call_from_thread(
                 self._write_log, f"  {mark} {tool.name} [dim]({tool.category})[/dim]"
             )
+
+    @work(thread=True, group="inject")
+    def _worker_inject_test(self, name: str) -> None:
+        try:
+            result = self.service.test_injection(name)
+        except Exception as exc:  # noqa: BLE001
+            self.call_from_thread(self._write_log, f"[red]Error en test de inyección: {exc}[/red]")
+            return
+        self.session_injection = result
+        color = "green" if result.working else "red"
+        estado = "FUNCIONA" if result.working else "NO funciona"
+        self.call_from_thread(
+            self._write_log,
+            f"[{color}]Inyección en {result.interface}: {estado}[/{color}] "
+            f"(APs={result.responsive_aps}, {result.best_percentage}%)",
+        )
+
+    @work(thread=True, group="report")
+    def _worker_report(self) -> None:
+        report = EngagementReport(
+            authorized=is_acknowledged(),
+            scope_defined=self.service.scope().defined,
+            interfaces=self._rows,
+            networks=self.session_networks,
+            credentials=self.session_credentials,
+            captures=self.session_captures,
+            injection=self.session_injection,
+        )
+        try:
+            paths = self.service.write_report(report)
+        except Exception as exc:  # noqa: BLE001
+            self.call_from_thread(self._write_log, f"[red]Error al escribir reporte: {exc}[/red]")
+            return
+        for path in paths:
+            self.call_from_thread(self._write_log, f"[green]Reporte:[/green] {path}")
 
     # ------------------------------------------------------------------ #
     #  Render

@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from wiron.authorization import EngagementScope, load_scope
 from wiron.config import Config, load_config
 from wiron.core.injection import InjectionTester, InjectionTestResult
 from wiron.core.interfaces import InterfaceDetector
@@ -170,6 +171,26 @@ class WironService:
             msg = "Sin credenciales (prueba otra wordlist)."
         return PmkidAttackResult(
             pcapng=pcapng, hashfile=hashfile, credentials=creds, message=msg
+        )
+
+    # ------------------------------------------------------------------ #
+    #  Alcance y deauth
+    # ------------------------------------------------------------------ #
+    def scope(self) -> EngagementScope:
+        """Carga el alcance autorizado desde ``scope.yml`` (vacío si no existe)."""
+        return load_scope(self.config.scope_file)
+
+    def deauth(
+        self,
+        interface: str,
+        bssid: str,
+        *,
+        count: int = 5,
+        client: str | None = None,
+    ) -> None:
+        """Deauth controlado. Bloqueado sin autorización o fuera del alcance."""
+        self._aircrack.deauth(
+            interface, bssid, scope=self.scope(), count=count, client=client
         )
 
     # ------------------------------------------------------------------ #
