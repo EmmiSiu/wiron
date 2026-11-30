@@ -168,6 +168,10 @@ wiron crack captures/capture_*.22000 rockyou.txt        # hashcat -m 22000
 # o todo el pipeline de una vez:
 sudo wiron pmkid wlan0mon rockyou.txt --duration 60
 
+# Ataque WPS (Pixie Dust) a un BSSID AUTORIZADO dentro del scope
+export WIRON_I_HAVE_AUTHORIZATION=yes
+sudo wiron wps wlan0mon AA:BB:CC:DD:EE:FF --channel 6   # recupera PIN/PSK si es vulnerable
+
 # Prueba real de inyección y reportes
 sudo wiron inject-test wlan0mon          # aireplay-ng --test
 sudo wiron scan wlan0mon --report        # escanea y escribe reporte MD/JSON

@@ -44,6 +44,16 @@ def test_parser_scan_defaults():
     assert args.channel is None
 
 
+def test_parser_wps():
+    args = _build_parser().parse_args(
+        ["wps", "wlan0mon", "AA:BB:CC:DD:EE:FF", "--channel", "6", "--no-pixie"]
+    )
+    assert args.command == "wps"
+    assert args.bssid == "AA:BB:CC:DD:EE:FF"
+    assert args.channel == 6
+    assert args.no_pixie is True
+
+
 def test_version_exits():
     with pytest.raises(SystemExit) as exc:
         _build_parser().parse_args(["--version"])

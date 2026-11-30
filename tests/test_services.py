@@ -80,3 +80,17 @@ def test_caplets_lists_builtins():
     svc = _service()
     names = set(svc.caplets())
     assert {"wifi-recon", "net-recon", "ble-recon"} <= names
+
+
+def test_wps_attack_authorized(monkeypatch, tmp_path):
+    monkeypatch.setenv("WIRON_I_HAVE_AUTHORIZATION", "yes")
+    runner = FakeRunner()
+    runner.add(
+        ["reaver", "-b", "aa:bb:cc:dd:ee:ff"],
+        "[+] WPS PIN: '12345670'\n[+] WPA PSK: 'laclave'\n",
+    )
+    svc = WironService(runner=runner, config=Config(home=tmp_path))  # scope sin definir
+    res = svc.wps_attack("wlan0mon", "AA:BB:CC:DD:EE:FF")
+    assert res.success is True
+    assert res.pin == "12345670"
+    assert res.psk == "laclave"
