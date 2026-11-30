@@ -7,6 +7,8 @@ lógica útil quede cubierta por tests sin depender de Textual ni de un TTY.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
+from pathlib import Path
 
 from wiron.config import Config, load_config
 from wiron.core.interfaces import InterfaceDetector
@@ -14,10 +16,24 @@ from wiron.core.models import MonitorResult, Network, WifiInterface
 from wiron.core.monitor import MonitorManager
 from wiron.core.selector import ScoredInterface, rank_interfaces, select_best
 from wiron.core.shell import CommandRunner, default_runner
+from wiron.core.wordlists import list_wordlists, resolve_wordlist
 from wiron.modules.aircrack import AircrackSuite
 from wiron.modules.catalog import TOOL_CATALOG, ToolInfo
+from wiron.modules.hashcat import CrackResult, Hashcat
+from wiron.modules.hcxdumptool import HcxDumptool
+from wiron.modules.hcxtools import HcxTools
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class PmkidAttackResult:
+    """Resultado del pipeline PMKID → 22000 → crack."""
+
+    pcapng: Path | None = None
+    hashfile: Path | None = None
+    credentials: list[CrackResult] = field(default_factory=list)
+    message: str = ""
 
 
 class WironService:
@@ -33,6 +49,9 @@ class WironService:
         self._detector = InterfaceDetector(runner=self._runner)
         self._monitor = MonitorManager(runner=self._runner)
         self._aircrack = AircrackSuite(runner=self._runner)
+        self._hcxdump = HcxDumptool(runner=self._runner)
+        self._hcxtools = HcxTools(runner=self._runner)
+        self._hashcat = Hashcat(runner=self._runner)
 
     # ------------------------------------------------------------------ #
     #  Interfaces
@@ -86,4 +105,66 @@ class WironService:
             duration_s=duration_s,
             channel=channel,
             captures_dir=self.config.captures_dir,
+        )
+
+    # ------------------------------------------------------------------ #
+    #  Wordlists
+    # ------------------------------------------------------------------ #
+    def list_wordlists(self) -> list[Path]:
+        return list_wordlists(self.config)
+
+    # ------------------------------------------------------------------ #
+    #  Pipeline PMKID → 22000 → crack
+    # ------------------------------------------------------------------ #
+    def capture_pmkid(
+        self,
+        interface: str,
+        *,
+        duration_s: float = 60.0,
+        channel: int | None = None,
+    ) -> Path | None:
+        self.config.ensure_dirs()
+        return self._hcxdump.capture(
+            interface,
+            duration_s=duration_s,
+            channel=channel,
+            captures_dir=self.config.captures_dir,
+        )
+
+    def convert_capture(self, pcapng: Path) -> Path | None:
+        return self._hcxtools.convert(pcapng)
+
+    def crack_22000(self, hashfile: Path | str, wordlist: str) -> list[CrackResult]:
+        wl = resolve_wordlist(wordlist, self.config)
+        return self._hashcat.crack(str(hashfile), str(wl))
+
+    def pmkid_attack(
+        self,
+        interface: str,
+        wordlist: str,
+        *,
+        duration_s: float = 60.0,
+        channel: int | None = None,
+    ) -> PmkidAttackResult:
+        """Ejecuta el pipeline completo: captura PMKID → convierte → crackea.
+
+        **Requiere autorización** (la captura es intrusiva). La wordlist se
+        resuelve antes de capturar para fallar temprano si no existe.
+        """
+        wl = resolve_wordlist(wordlist, self.config)
+        pcapng = self.capture_pmkid(interface, duration_s=duration_s, channel=channel)
+        if pcapng is None:
+            return PmkidAttackResult(message="No se obtuvo captura con PMKID/handshake.")
+        hashfile = self.convert_capture(pcapng)
+        if hashfile is None:
+            return PmkidAttackResult(
+                pcapng=pcapng, message="La captura no contenía material convertible a 22000."
+            )
+        creds = self._hashcat.crack(str(hashfile), str(wl))
+        if creds:
+            msg = f"{len(creds)} credencial(es) recuperada(s)."
+        else:
+            msg = "Sin credenciales (prueba otra wordlist)."
+        return PmkidAttackResult(
+            pcapng=pcapng, hashfile=hashfile, credentials=creds, message=msg
         )

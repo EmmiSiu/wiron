@@ -54,6 +54,28 @@ def _build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("--duration", type=float, default=20.0, help="Duración en segundos.")
     p_scan.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
 
+    sub.add_parser("wordlists", help="Listar wordlists disponibles.")
+
+    p_cap = sub.add_parser("capture", help="Capturar PMKID/handshake con hcxdumptool.")
+    p_cap.add_argument("interface")
+    p_cap.add_argument("--duration", type=float, default=60.0, help="Duración en segundos.")
+    p_cap.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+
+    p_conv = sub.add_parser("convert", help="Convertir captura .pcapng a formato 22000.")
+    p_conv.add_argument("pcapng")
+
+    p_crack = sub.add_parser("crack", help="Crackear un hash 22000 con hashcat.")
+    p_crack.add_argument("hashfile")
+    p_crack.add_argument("wordlist")
+
+    p_pmkid = sub.add_parser(
+        "pmkid", help="Pipeline completo: captura PMKID → 22000 → crack (requiere autorización)."
+    )
+    p_pmkid.add_argument("interface")
+    p_pmkid.add_argument("wordlist")
+    p_pmkid.add_argument("--duration", type=float, default=60.0, help="Duración de captura (s).")
+    p_pmkid.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+
     return parser
 
 
@@ -131,6 +153,61 @@ def _run_scan(service: WironService, args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_wordlists(service: WironService) -> int:
+    wls = service.list_wordlists()
+    print(f"Wordlists disponibles: {len(wls)}")
+    for wl in wls:
+        print(f"  {wl}")
+    return 0
+
+
+def _run_capture(service: WironService, args: argparse.Namespace) -> int:
+    pcapng = service.capture_pmkid(
+        args.interface, duration_s=args.duration, channel=args.channel
+    )
+    if pcapng is None:
+        print("No se obtuvo captura utilizable.")
+        return 1
+    print(f"Captura: {pcapng}")
+    return 0
+
+
+def _run_convert(service: WironService, args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    hashfile = service.convert_capture(Path(args.pcapng))
+    if hashfile is None:
+        print("La captura no produjo hashes 22000.")
+        return 1
+    print(f"Hashes 22000: {hashfile}")
+    return 0
+
+
+def _print_credentials(creds: list) -> None:
+    for cred in creds:
+        print(f"  [CLAVE] {cred.ssid or '<ssid?>'} ({cred.bssid or '?'}) -> {cred.password}")
+
+
+def _run_crack(service: WironService, args: argparse.Namespace) -> int:
+    creds = service.crack_22000(args.hashfile, args.wordlist)
+    print(f"Credenciales recuperadas: {len(creds)}")
+    _print_credentials(creds)
+    return 0 if creds else 1
+
+
+def _run_pmkid(service: WironService, args: argparse.Namespace) -> int:
+    result = service.pmkid_attack(
+        args.interface, args.wordlist, duration_s=args.duration, channel=args.channel
+    )
+    print(result.message)
+    if result.pcapng:
+        print(f"  captura:  {result.pcapng}")
+    if result.hashfile:
+        print(f"  hashes:   {result.hashfile}")
+    _print_credentials(result.credentials)
+    return 0 if result.credentials else 1
+
+
 # --------------------------------------------------------------------------- #
 #  Entry point
 # --------------------------------------------------------------------------- #
@@ -162,6 +239,16 @@ def main(argv: list[str] | None = None) -> int:
             return _run_monitor(service, args)
         if command == "scan":
             return _run_scan(service, args)
+        if command == "wordlists":
+            return _print_wordlists(service)
+        if command == "capture":
+            return _run_capture(service, args)
+        if command == "convert":
+            return _run_convert(service, args)
+        if command == "crack":
+            return _run_crack(service, args)
+        if command == "pmkid":
+            return _run_pmkid(service, args)
     except WironError as exc:
         logger.error("%s", exc)
         return 2
