@@ -126,13 +126,20 @@ make docker-smoke     # smoke-test de la CLI
 wiron
 ```
 
-| Tecla | Acción                                  |
-|-------|-----------------------------------------|
-| `r`   | Detectar/refrescar interfaces           |
-| `m`   | Activar/desactivar monitor en la fila   |
-| `s`   | Escanear redes (interfaz en monitor)    |
-| `t`   | Estado de herramientas integradas       |
-| `q`   | Salir                                   |
+| Tecla | Acción                                      |
+|-------|---------------------------------------------|
+| `r`   | Detectar/refrescar interfaces               |
+| `m`   | Activar/desactivar monitor en la fila       |
+| `s`   | Escanear redes (interfaz en monitor)        |
+| `i`   | Probar inyección (`aireplay-ng --test`)     |
+| `a`   | Abrir pantalla de ataques (objetivos+scope) |
+| `t`   | Estado de herramientas integradas           |
+| `R`   | Generar reporte de la sesión (MD/JSON)      |
+| `q`   | Salir                                       |
+
+En la **pantalla de ataques** (`a`): `s` escanea y marca qué redes están dentro
+del alcance autorizado (✓/✗); `p` lanza el pipeline PMKID y `d` un deauth
+controlado, ambos **solo** contra objetivos dentro del `scope`; `Esc` vuelve.
 
 ### CLI (no interactiva)
 
@@ -249,7 +256,7 @@ herramienta nueva es añadir una entrada y, opcionalmente, un wrapper.
 - [x] Gestión de wordlists.
 - [x] Prueba real de inyección (`aireplay-ng --test`).
 - [x] Generación de reportes (Markdown/JSON) del engagement.
-- [ ] Pantallas de ataque en la TUI (selección de objetivo dentro del scope).
+- [x] Pantallas de ataque en la TUI (selección de objetivo dentro del scope).
 
 ---
 
