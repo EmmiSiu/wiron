@@ -19,6 +19,7 @@ from wiron.core.preflight import Severity
 from wiron.core.shell import SubprocessRunner
 from wiron.disclaimer import SHORT_BANNER, render_disclaimer
 from wiron.logging_setup import setup_logging
+from wiron.modules.hashcat import CrackResult
 from wiron.reporting import EngagementReport
 from wiron.services import WironService
 
@@ -89,6 +90,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--no-pixie", action="store_true", help="Desactivar Pixie Dust (fuerza bruta de PIN)."
     )
     p_wps.add_argument("--timeout", type=float, default=180.0, help="Timeout del ataque (s).")
+    p_wps.add_argument("--report", action="store_true", help="Escribir reporte Markdown/JSON.")
 
     sub.add_parser("wordlists", help="Listar wordlists disponibles.")
     sub.add_parser("profiles", help="Listar perfiles de ataque disponibles.")
@@ -308,9 +310,23 @@ def _run_wps(service: WironService, args: argparse.Namespace) -> int:
             print(f"  PIN WPS: {result.pin}")
         if result.psk:
             print(f"  PSK (WPA): {result.psk}")
-        return 0
-    print(f"WPS: sin resultado contra {result.bssid} (prueba Pixie Dust en otro chipset o PIN).")
-    return 1
+    else:
+        print(f"WPS: sin resultado contra {result.bssid} (prueba otro chipset o un PIN).")
+
+    if args.report:
+        # Una PSK recuperada por WPS es una credencial del engagement.
+        creds = (
+            [CrackResult(password=result.psk, bssid=result.bssid, ssid=result.ssid or "")]
+            if result.psk
+            else []
+        )
+        _write_report(
+            service,
+            interfaces=service.list_interfaces(),
+            wps=[result],
+            credentials=creds,
+        )
+    return 0 if result.success else 1
 
 
 def _print_wordlists(service: WironService) -> int:

@@ -7,6 +7,7 @@ import json
 from wiron.core.injection import InjectionTestResult
 from wiron.core.models import Band, InterfaceMode, Network, WifiInterface
 from wiron.modules.hashcat import CrackResult
+from wiron.modules.reaver import WpsAttackResult
 from wiron.reporting import EngagementReport, write_report
 
 
@@ -75,6 +76,33 @@ def test_injection_likely_hint_in_report():
     md = report.to_markdown()
     assert "| probable |" in md
     assert "estimación por el driver" in md  # nota aclaratoria
+
+
+def test_wps_section_in_report():
+    report = EngagementReport(
+        wps=[
+            WpsAttackResult(
+                bssid="aa:bb:cc:dd:ee:ff",
+                success=True,
+                pin="12345670",
+                psk="laclave",
+                ssid="WIRON_LAB",
+            )
+        ],
+    )
+    md = report.to_markdown()
+    assert "## WPS" in md
+    assert "12345670" in md and "laclave" in md
+
+    data = json.loads(report.to_json())
+    assert data["wps"][0]["success"] is True
+    assert data["wps"][0]["pin"] == "12345670"
+    assert data["wps"][0]["psk"] == "laclave"
+
+
+def test_no_wps_section_when_empty():
+    md = EngagementReport().to_markdown()
+    assert "## WPS" not in md
 
 
 def test_write_report_creates_files(tmp_path):
