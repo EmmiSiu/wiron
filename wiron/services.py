@@ -22,6 +22,7 @@ from wiron.core.shell import CommandRunner, default_runner
 from wiron.core.wordlists import list_wordlists, resolve_wordlist
 from wiron.modules.aircrack import AircrackSuite
 from wiron.modules.bettercap import Bettercap
+from wiron.modules.caplets import BettercapCaplet, get_caplet, list_caplets
 from wiron.modules.catalog import TOOL_CATALOG, ToolInfo
 from wiron.modules.hashcat import CrackResult, Hashcat
 from wiron.modules.hcxdumptool import HcxDumptool
@@ -241,7 +242,22 @@ class WironService:
     #  Herramientas interactivas (recon) y perfiles
     # ------------------------------------------------------------------ #
     def bettercap_command(self, interface: str, *, caplet: str | None = None) -> list[str]:
+        """Construye el comando de bettercap.
+
+        Si ``caplet`` coincide con un caplet con nombre de WIRON, se traduce a
+        sus comandos ``-eval``; en caso contrario se trata como una ruta de
+        archivo ``.cap`` y se pasa tal cual (compatibilidad con rutas directas).
+        """
+        named = get_caplet(caplet, self.config.home) if caplet else None
+        if named is not None:
+            return self._bettercap.build_launch_command(
+                interface, eval_cmds=named.eval_string()
+            )
         return self._bettercap.build_launch_command(interface, caplet=caplet)
+
+    def caplets(self) -> dict[str, BettercapCaplet]:
+        """Devuelve los caplets de bettercap disponibles (integrados + YAML)."""
+        return list_caplets(self.config.home)
 
     def kismet_command(self, interface: str) -> list[str]:
         return self._kismet.build_launch_command(interface)

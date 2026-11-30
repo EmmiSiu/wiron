@@ -32,3 +32,24 @@ def test_injection_result_is_cached_on_interface():
     assert after["wlan0"].supports_injection is True
     # Las demás interfaces siguen sin confirmar.
     assert after["wlan1"].supports_injection is None
+
+
+def test_bettercap_named_caplet_resolves_to_eval():
+    svc = _service()
+    argv = svc.bettercap_command("wlan0mon", caplet="wifi-recon")
+    assert "-eval" in argv
+    assert "wifi.recon on" in " ".join(argv)
+    assert "-caplet" not in argv
+
+
+def test_bettercap_path_caplet_passed_through():
+    svc = _service()
+    argv = svc.bettercap_command("wlan0mon", caplet="/opt/mi.cap")
+    assert "-caplet" in argv and "/opt/mi.cap" in argv
+    assert "-eval" not in argv
+
+
+def test_caplets_lists_builtins():
+    svc = _service()
+    names = set(svc.caplets())
+    assert {"wifi-recon", "net-recon", "ble-recon"} <= names
