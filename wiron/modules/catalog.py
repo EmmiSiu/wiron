@@ -42,6 +42,8 @@ TOOL_CATALOG: tuple[ToolInfo, ...] = (
     ToolInfo("hashcat", "hashcat", "hashcat", "cracking",
              "Cracking acelerado por GPU (modo 22000 para WPA)."),
     # --- WPS ---
+    ToolInfo("wash", "wash", "reaver", "wps",
+             "Descubre APs con WPS habilitado (versión y estado de bloqueo)."),
     ToolInfo("reaver", "reaver", "reaver", "wps",
              "Ataque a WPS por PIN (Pixie Dust y fuerza bruta)."),
     ToolInfo("bully", "bully", "bully", "wps",

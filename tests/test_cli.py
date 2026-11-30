@@ -54,6 +54,25 @@ def test_parser_wps():
     assert args.no_pixie is True
 
 
+def test_parser_wps_scan():
+    args = _build_parser().parse_args(["wps-scan", "wlan0mon", "--channel", "6"])
+    assert args.command == "wps-scan"
+    assert args.channel == 6
+
+
+def test_run_wps_scan_renders(capsys):
+    from wiron.cli import _run_wps_scan
+
+    runner = FakeRunner()
+    runner.add(["wash", "-i", "wlan0mon"], "AA:BB:CC:DD:EE:FF  6  -50  2.0  No  WIRON_LAB\n")
+    svc = WironService(runner=runner)
+    args = _build_parser().parse_args(["wps-scan", "wlan0mon"])
+    rc = _run_wps_scan(svc, args)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "WIRON_LAB" in out and "aa:bb:cc:dd:ee:ff" in out
+
+
 def test_version_exits():
     with pytest.raises(SystemExit) as exc:
         _build_parser().parse_args(["--version"])

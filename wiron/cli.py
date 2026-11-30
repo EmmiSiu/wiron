@@ -79,6 +79,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_inj.add_argument("interface")
 
+    p_wscan = sub.add_parser("wps-scan", help="Descubrir APs con WPS habilitado (wash).")
+    p_wscan.add_argument("interface")
+    p_wscan.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+    p_wscan.add_argument("--duration", type=float, default=20.0, help="Duración de escucha (s).")
+
     p_wps = sub.add_parser(
         "wps", help="Ataque WPS (Pixie Dust/PIN) a un BSSID autorizado (requiere autorización)."
     )
@@ -291,6 +296,20 @@ def _run_inject_test(service: WironService, args: argparse.Namespace) -> int:
     if result.best_percentage is not None:
         print(f"  Mejor porcentaje: {result.best_percentage}%")
     return 0 if result.working else 1
+
+
+def _run_wps_scan(service: WironService, args: argparse.Namespace) -> int:
+    nets = service.wps_scan(args.interface, duration_s=args.duration, channel=args.channel)
+    print(f"APs con WPS detectados: {len(nets)}")
+    for n in nets:
+        lock = "bloqueado" if n.locked else "abierto"
+        rssi = "—" if n.rssi is None else f"{n.rssi} dBm"
+        chan = "?" if n.channel is None else n.channel
+        print(
+            f"  {n.ssid or '<oculto>':24} {n.bssid}  ch{chan}  "
+            f"WPS {n.wps_version or '?'}  {lock}  {rssi}"
+        )
+    return 0
 
 
 def _run_wps(service: WironService, args: argparse.Namespace) -> int:
@@ -525,6 +544,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_scan(service, args)
         if command == "inject-test":
             return _run_inject_test(service, args)
+        if command == "wps-scan":
+            return _run_wps_scan(service, args)
         if command == "wps":
             return _run_wps(service, args)
         if command == "wordlists":
