@@ -38,10 +38,17 @@ def test_detector_enriches_capabilities(iw_runner: FakeRunner, fake_sysfs: Path)
     assert w0.chipset and "AR9271" in w0.chipset
     assert w0.is_usb is True
     assert w0.is_up is True
+    # Driver de buena reputación => pista de inyección, pero sin test confirmado.
+    assert w0.injection_likely is True
+    assert w0.supports_injection is None
+    assert w0.injection_label == "probable"
 
     w1 = by_name["wlan1"]
     assert w1.supports_5ghz is True
     assert w1.is_usb is False
+    # Sin driver resoluble => sin pista de inyección.
+    assert w1.injection_likely is False
+    assert w1.injection_label == "?"
 
 
 def test_injection_friendly_driver():

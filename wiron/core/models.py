@@ -77,6 +77,7 @@ class WifiInterface:
     is_usb: bool = False
     supports_monitor: bool = False
     supports_injection: bool | None = None  # None = desconocido (no testeado)
+    injection_likely: bool = False  # pista por driver; NO sustituye a un test real
     bands: tuple[Band, ...] = ()
     channels: tuple[int, ...] = ()
     txpower_dbm: float | None = None
@@ -84,6 +85,22 @@ class WifiInterface:
     @property
     def is_monitor(self) -> bool:
         return self.mode is InterfaceMode.MONITOR
+
+    @property
+    def injection_label(self) -> str:
+        """Etiqueta corta de inyección para la UI (tablas, reporte).
+
+        Prioriza el resultado de un test real (``supports_injection``). Si aún
+        no se ha probado, devuelve ``"probable"`` cuando el driver tiene buena
+        reputación (``injection_likely``) o ``"?"`` si no hay pistas. La pista
+        por driver nunca se presenta como una certeza: solo orienta al operador
+        antes de correr ``aireplay-ng --test``.
+        """
+        if self.supports_injection is True:
+            return "sí"
+        if self.supports_injection is False:
+            return "no"
+        return "probable" if self.injection_likely else "?"
 
     @property
     def supports_5ghz(self) -> bool:

@@ -136,6 +136,9 @@ class InterfaceDetector:
         driver = self._sysfs.driver(iface.name)
         iface.driver = driver
         iface.chipset = DRIVER_CHIPSET.get(driver or "", driver)
+        # Pista temprana de inyección a partir del driver (solo orientativa; el
+        # dato confirmado lo fija ``inject-test`` en ``supports_injection``).
+        iface.injection_likely = is_injection_friendly_driver(driver)
         iface.is_usb = self._sysfs.is_usb(iface.name)
         iface.is_up = self._sysfs.operstate_up(iface.name)
         if iface.mac is None:

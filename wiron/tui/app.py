@@ -85,7 +85,9 @@ class WironApp(App):
 
     def on_mount(self) -> None:
         table = self.query_one("#iface_table", DataTable)
-        table.add_columns("Interfaz", "Chipset/Driver", "Modo", "Monitor", "Bandas", "Score")
+        table.add_columns(
+            "Interfaz", "Chipset/Driver", "Modo", "Monitor", "Inyección", "Bandas", "Score"
+        )
         self.title = "WIRON"
         self.sub_title = "Auditoría WiFi autorizada"
         self._write_log("[dim]Bienvenido a WIRON. Pulsa [b]r[/b] para detectar interfaces.[/dim]")
@@ -274,11 +276,15 @@ class WironApp(App):
             iface = scored.interface
             bands = ", ".join(b.value for b in iface.bands) or "—"
             monitor = "[green]sí[/green]" if iface.supports_monitor else "[red]no[/red]"
+            inj_colors = {"sí": "green", "no": "red", "probable": "yellow", "?": "dim"}
+            inj = iface.injection_label
+            injection = f"[{inj_colors[inj]}]{inj}[/{inj_colors[inj]}]"
             table.add_row(
                 iface.name,
                 iface.chipset or iface.driver or "—",
                 iface.mode.value,
                 monitor,
+                injection,
                 bands,
                 str(scored.score),
             )
