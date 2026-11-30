@@ -25,6 +25,7 @@ from wiron.modules.catalog import TOOL_CATALOG, ToolInfo
 from wiron.modules.hashcat import CrackResult, Hashcat
 from wiron.modules.hcxdumptool import HcxDumptool
 from wiron.modules.hcxtools import HcxTools
+from wiron.modules.macchanger import MacChanger
 from wiron.reporting import EngagementReport, write_report
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,9 @@ class WironService:
         self._hcxtools = HcxTools(runner=self._runner)
         self._hashcat = Hashcat(runner=self._runner)
         self._injection = InjectionTester(runner=self._runner)
+        self._macchanger = MacChanger(runner=self._runner)
+        # Caché de resultados de inyección por interfaz (los fija inject-test).
+        self._injection_results: dict[str, bool] = {}
 
     # ------------------------------------------------------------------ #
     #  Preflight
@@ -71,7 +75,12 @@ class WironService:
     #  Interfaces
     # ------------------------------------------------------------------ #
     def list_interfaces(self) -> list[WifiInterface]:
-        return self._detector.detect()
+        ifaces = self._detector.detect()
+        # Aplica resultados de inyección ya confirmados (vía inject-test).
+        for iface in ifaces:
+            if iface.name in self._injection_results:
+                iface.supports_injection = self._injection_results[iface.name]
+        return ifaces
 
     def rank_interfaces(self) -> list[ScoredInterface]:
         return rank_interfaces(self.list_interfaces())
@@ -207,7 +216,21 @@ class WironService:
     #  Prueba de inyección
     # ------------------------------------------------------------------ #
     def test_injection(self, interface: str) -> InjectionTestResult:
-        return self._injection.test(interface)
+        result = self._injection.test(interface)
+        # Fija la capacidad de inyección confirmada para esta interfaz.
+        self._injection_results[interface] = result.working
+        return result
+
+    # ------------------------------------------------------------------ #
+    #  MAC (macchanger)
+    # ------------------------------------------------------------------ #
+    def show_mac(self, interface: str) -> dict[str, str]:
+        return self._macchanger.show(interface)
+
+    def change_mac(
+        self, interface: str, *, mode: str = "random", mac: str | None = None
+    ) -> str | None:
+        return self._macchanger.change(interface, mode=mode, mac=mac)
 
     # ------------------------------------------------------------------ #
     #  Reportes

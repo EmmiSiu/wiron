@@ -14,7 +14,6 @@ import time
 from pathlib import Path
 
 from wiron.authorization import EngagementScope, ensure_target_authorized
-from wiron.core.exceptions import CommandError
 from wiron.core.models import Network
 from wiron.core.validators import validate_bssid, validate_channel, validate_interface
 from wiron.modules.base import ToolWrapper
@@ -172,11 +171,8 @@ class AircrackSuite(ToolWrapper):
         prefix = str(out_dir / f"scan_{int(time.time())}")
         argv = self.build_scan_argv(interface, prefix, channel=channel)
 
-        try:
-            self._runner.run(argv, timeout=duration_s)
-        except CommandError as exc:
-            # El timeout es el fin normal de un escaneo acotado por tiempo.
-            logger.debug("airodump-ng finalizó (esperado por timeout): %s", exc)
+        # Terminación ordenada (SIGTERM→SIGKILL) para que airodump cierre el CSV.
+        self._runner.run_timed(argv, duration_s)
 
         csv_path = Path(f"{prefix}-01.csv")
         if not csv_path.is_file():

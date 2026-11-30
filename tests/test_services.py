@@ -1,0 +1,34 @@
+"""Tests de la fachada de servicios (caché de inyección)."""
+
+from __future__ import annotations
+
+from tests.conftest import IW_DEV, IW_PHY0, IW_PHY1
+from wiron.core.testing import FakeRunner
+from wiron.services import WironService
+
+AIREPLAY_OK = "Injection is working!\nFound 2 APs\n30/30: 100%\n"
+
+
+def _service() -> WironService:
+    runner = FakeRunner()
+    runner.add(["iw", "dev"], IW_DEV)
+    runner.add(["iw", "phy", "phy0", "info"], IW_PHY0)
+    runner.add(["iw", "phy", "phy1", "info"], IW_PHY1)
+    runner.add(["aireplay-ng", "--test"], AIREPLAY_OK)
+    return WironService(runner=runner)
+
+
+def test_injection_result_is_cached_on_interface():
+    svc = _service()
+    # Antes de probar: capacidad de inyección desconocida.
+    before = {i.name: i for i in svc.list_interfaces()}
+    assert before["wlan0"].supports_injection is None
+
+    result = svc.test_injection("wlan0")
+    assert result.working is True
+
+    # Después: list_interfaces refleja la inyección confirmada.
+    after = {i.name: i for i in svc.list_interfaces()}
+    assert after["wlan0"].supports_injection is True
+    # Las demás interfaces siguen sin confirmar.
+    assert after["wlan1"].supports_injection is None

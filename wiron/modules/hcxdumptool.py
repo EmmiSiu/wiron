@@ -20,7 +20,6 @@ import time
 from pathlib import Path
 
 from wiron.authorization import require_acknowledgement
-from wiron.core.exceptions import CommandError
 from wiron.core.validators import validate_channel, validate_interface
 from wiron.modules.base import ToolWrapper
 
@@ -107,10 +106,8 @@ class HcxDumptool(ToolWrapper):
         argv = self.build_argv(interface, str(pcapng), channel=channel, output_flag=flag)
 
         logger.warning("Iniciando captura AUTORIZADA con hcxdumptool en %s", interface)
-        try:
-            self._runner.run(argv, timeout=duration_s)
-        except CommandError as exc:
-            logger.debug("hcxdumptool finalizó (esperado por timeout): %s", exc)
+        # Terminación ordenada para que hcxdumptool cierre el pcapng.
+        self._runner.run_timed(argv, duration_s)
 
         if pcapng.is_file() and pcapng.stat().st_size > 0:
             return pcapng

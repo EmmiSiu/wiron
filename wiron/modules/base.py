@@ -43,7 +43,13 @@ class ToolWrapper:
         self.require_binary(self.binary, self.apt_package)
 
     def require_binary(self, binary: str, apt_package: str = "") -> None:
-        """Lanza :class:`ToolNotAvailableError` si ``binary`` no está disponible."""
+        """Lanza :class:`ToolNotAvailableError` si ``binary`` no está disponible.
+
+        En modo *dry-run* no se exige el binario: el objetivo es previsualizar los
+        comandos aunque la herramienta no esté instalada en este host.
+        """
+        if getattr(self._runner, "dry_run", False):
+            return
         if not self.has(binary):
             hint = f"Instálala con: sudo apt install {apt_package}" if apt_package else None
             raise ToolNotAvailableError(binary, hint=hint)

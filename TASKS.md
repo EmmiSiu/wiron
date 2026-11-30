@@ -27,14 +27,15 @@ comandos sin ejecutarlos. (PR #5)
       (`-w` ≥6.3 vs `-o` antiguas).
 - [x] Tests (114 en total) + PR.
 
-## Sprint 2 — Robustez de captura/escaneo (código) `[ ]`
-Objetivo: que las capturas largas terminen limpias y utilidades de apoyo.
-- [ ] Terminación limpia de procesos de larga duración (SIGTERM→SIGKILL) para
-      que airodump/hcxdumptool cierren bien el CSV/pcapng.
-- [ ] Wrapper de `macchanger` (aleatorización/cambio de MAC) + integración.
-- [ ] Fijar `supports_injection` en la interfaz tras `inject-test` (persistir en
-      el estado de sesión y el reporte).
-- [ ] Tests + PR.
+## Sprint 2 — Robustez de captura/escaneo (código) `[x]`
+Objetivo: que las capturas largas terminen limpias y utilidades de apoyo. (PR #6)
+- [x] Terminación limpia de procesos de larga duración (SIGTERM→SIGKILL) vía
+      `run_timed`, para que airodump/hcxdumptool cierren bien el CSV/pcapng.
+- [x] Wrapper de `macchanger` (aleatoria/concreta/permanente/mostrar) + CLI.
+- [x] Fijar `supports_injection` en la interfaz tras `inject-test` (caché en el
+      servicio; se refleja en `interfaces` y en el reporte).
+- [x] Dry-run uniforme (previsualiza aunque falte la herramienta).
+- [x] Tests (125 en total) + PR.
 
 ## Sprint 3 — Entorno de ejecución (docs/infra) `[ ]`
 Objetivo: pasar de Windows a un Linux con acceso real al adaptador.
