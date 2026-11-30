@@ -40,6 +40,10 @@ class MonitorManager:
     def __init__(self, runner: CommandRunner | None = None) -> None:
         self._runner = runner or default_runner()
 
+    @property
+    def _dry_run(self) -> bool:
+        return bool(getattr(self._runner, "dry_run", False))
+
     # ------------------------------------------------------------------ #
     #  Consulta de estado
     # ------------------------------------------------------------------ #
@@ -101,6 +105,17 @@ class MonitorManager:
         self._runner.run(["iw", "dev", interface, "set", "type", "monitor"], check=True)
         self._runner.run(["ip", "link", "set", interface, "up"], check=True)
 
+        if self._dry_run:
+            return MonitorResult(
+                success=True,
+                interface=interface,
+                previous_mode=previous,
+                new_mode=InterfaceMode.MONITOR,
+                method="iw",
+                killed_processes=killed,
+                message="(dry-run)",
+            )
+
         final = self.current_mode(interface)
         if final is not InterfaceMode.MONITOR:
             raise MonitorModeError(
@@ -126,6 +141,16 @@ class MonitorManager:
         res = self._runner.run(["airmon-ng", "start", interface], check=True)
         match = _AIRMON_NEWIF_RE.search(res.stdout)
         new_iface = match.group("name") if match else interface
+        if self._dry_run:
+            return MonitorResult(
+                success=True,
+                interface=new_iface,
+                previous_mode=previous,
+                new_mode=InterfaceMode.MONITOR,
+                method="airmon-ng",
+                killed_processes=killed,
+                message="(dry-run)",
+            )
         final = self.current_mode(new_iface)
         if final is not InterfaceMode.MONITOR:
             raise MonitorModeError(
@@ -161,6 +186,16 @@ class MonitorManager:
             self._runner.run(["iw", "dev", interface, "set", "type", "managed"], check=True)
             self._runner.run(["ip", "link", "set", interface, "up"], check=True)
             target = interface
+
+        if self._dry_run:
+            return MonitorResult(
+                success=True,
+                interface=target,
+                previous_mode=previous,
+                new_mode=InterfaceMode.MANAGED,
+                method=method,
+                message="(dry-run)",
+            )
 
         final = self.current_mode(target)
         success = final is InterfaceMode.MANAGED
