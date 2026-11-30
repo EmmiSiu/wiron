@@ -18,6 +18,7 @@ from wiron.core.injection import InjectionTestResult
 from wiron.core.models import Network, WifiInterface
 from wiron.disclaimer import SHORT_BANNER
 from wiron.modules.hashcat import CrackResult
+from wiron.modules.reaver import WpsAttackResult
 
 
 def _utcnow_iso() -> str:
@@ -38,6 +39,7 @@ class EngagementReport:
     captures: list[str] = field(default_factory=list)
     credentials: list[CrackResult] = field(default_factory=list)
     injection: InjectionTestResult | None = None
+    wps: list[WpsAttackResult] = field(default_factory=list)
     notes: str = ""
 
     # ------------------------------------------------------------------ #
@@ -91,6 +93,16 @@ class EngagementReport:
                 if self.injection
                 else None
             ),
+            "wps": [
+                {
+                    "bssid": w.bssid,
+                    "success": w.success,
+                    "pin": w.pin,
+                    "psk": w.psk,
+                    "ssid": w.ssid,
+                }
+                for w in self.wps
+            ],
             "notes": self.notes,
         }
 
@@ -148,6 +160,17 @@ class EngagementReport:
             lines.append(f"- Funciona: {'sí' if injr.working else 'no'}")
             lines.append(f"- AP que responden: {injr.responsive_aps}")
             lines.append(f"- Mejor porcentaje: {injr.best_percentage}%")
+            lines.append("")
+
+        if self.wps:
+            lines.append("## WPS")
+            lines.append("| BSSID | SSID | Éxito | PIN | PSK |")
+            lines.append("|---|---|---|---|---|")
+            for w in self.wps:
+                ok = "sí" if w.success else "no"
+                lines.append(
+                    f"| {w.bssid} | {w.ssid or '?'} | {ok} | {w.pin or '—'} | {w.psk or '—'} |"
+                )
             lines.append("")
 
         lines.append("## Credenciales recuperadas")

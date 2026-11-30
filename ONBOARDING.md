@@ -19,7 +19,7 @@ una TUI (Textual), con el núcleo desacoplado de la UI y testeable sin hardware.
 - **13 PRs fusionados** (historial lineal). Sprints 0–3 y 5–7 completos; faltan
   solo la ejecución en hardware (Sprint 4) y el afinado final de `install.sh`
   (Sprint 6), que dependen de una corrida real del operador.
-- **187 tests** en verde, `ruff` y `mypy` sin incidencias.
+- **190 tests** en verde, `ruff` y `mypy` sin incidencias.
 - CLI con subcomandos: `doctor, interfaces, tools, monitor, macchanger, scan,
   inject-test, wps, wordlists, profiles, caplets, bettercap, kismet, capture,
   convert, report-summary, crack, pmkid, quickstart, tui` (+ flags globales
@@ -69,9 +69,10 @@ make docker-build && make docker-test && make docker-smoke
 3. ✅ **Ideas abiertas (Sprint 7, cerradas):** pista de inyección por driver
    (PR #12), caplets de bettercap con nombre (PR #13), reportes agregados por
    engagement (PR #14) y ataque WPS con reaver (`wiron wps`).
-4. Ideas nuevas: cablear WPS en el `quickstart` y reflejar el PIN/PSK en el
-   reporte; wrapper de `bully`/`pixiewps` como alternativas; captura de handshake
-   WPA por deauth dirigido (además del PMKID).
+4. Ideas nuevas: ✅ WPS en el reporte (`wiron wps --report`: PIN/PSK en MD/JSON y
+   la PSK como credencial, que fluye a `report-summary`). Pendientes: WPS dentro
+   del `quickstart`; wrapper de `bully`/`pixiewps` como alternativas; captura de
+   handshake WPA por deauth dirigido (además del PMKID).
 
 ## Decisión ética registrada
 `mdk4` figura en el catálogo pero **no** se expone su modo masivo/amok (deauth

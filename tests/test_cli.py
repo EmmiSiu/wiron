@@ -110,3 +110,31 @@ def test_print_caplets_renders(service: WironService, capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "wifi-recon" in out and "bettercap -eval" in out
+
+
+def test_run_wps_writes_report(tmp_path, monkeypatch):
+    import json
+
+    from wiron.cli import _run_wps
+    from wiron.config import Config
+
+    monkeypatch.setenv("WIRON_I_HAVE_AUTHORIZATION", "yes")
+    runner = FakeRunner()
+    runner.add(["iw", "dev"], IW_DEV)
+    runner.add(["iw", "phy", "phy0", "info"], IW_PHY0)
+    runner.add(["iw", "phy", "phy1", "info"], IW_PHY1)
+    runner.add(
+        ["reaver", "-b", "aa:bb:cc:dd:ee:ff"],
+        "[+] WPS PIN: '12345670'\n[+] WPA PSK: 'laclave'\n[+] AP SSID: 'LAB'\n",
+    )
+    svc = WironService(runner=runner, config=Config(home=tmp_path))
+    args = _build_parser().parse_args(["wps", "wlan0mon", "AA:BB:CC:DD:EE:FF", "--report"])
+
+    rc = _run_wps(svc, args)
+    assert rc == 0
+    reports = list((tmp_path / "reports").glob("reporte_*.json"))
+    assert reports
+    data = json.loads(reports[0].read_text(encoding="utf-8"))
+    assert data["wps"][0]["pin"] == "12345670"
+    # La PSK recuperada por WPS aparece como credencial del engagement.
+    assert data["credentials"][0]["password"] == "laclave"
