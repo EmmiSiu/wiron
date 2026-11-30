@@ -21,11 +21,14 @@ from wiron.core.selector import ScoredInterface, rank_interfaces, select_best
 from wiron.core.shell import CommandRunner, default_runner
 from wiron.core.wordlists import list_wordlists, resolve_wordlist
 from wiron.modules.aircrack import AircrackSuite
+from wiron.modules.bettercap import Bettercap
 from wiron.modules.catalog import TOOL_CATALOG, ToolInfo
 from wiron.modules.hashcat import CrackResult, Hashcat
 from wiron.modules.hcxdumptool import HcxDumptool
 from wiron.modules.hcxtools import HcxTools
+from wiron.modules.kismet import Kismet
 from wiron.modules.macchanger import MacChanger
+from wiron.profiles import AttackProfile, list_profiles
 from wiron.reporting import EngagementReport, write_report
 
 logger = logging.getLogger(__name__)
@@ -59,6 +62,8 @@ class WironService:
         self._hashcat = Hashcat(runner=self._runner)
         self._injection = InjectionTester(runner=self._runner)
         self._macchanger = MacChanger(runner=self._runner)
+        self._bettercap = Bettercap(runner=self._runner)
+        self._kismet = Kismet(runner=self._runner)
         # Caché de resultados de inyección por interfaz (los fija inject-test).
         self._injection_results: dict[str, bool] = {}
 
@@ -231,6 +236,18 @@ class WironService:
         self, interface: str, *, mode: str = "random", mac: str | None = None
     ) -> str | None:
         return self._macchanger.change(interface, mode=mode, mac=mac)
+
+    # ------------------------------------------------------------------ #
+    #  Herramientas interactivas (recon) y perfiles
+    # ------------------------------------------------------------------ #
+    def bettercap_command(self, interface: str, *, caplet: str | None = None) -> list[str]:
+        return self._bettercap.build_launch_command(interface, caplet=caplet)
+
+    def kismet_command(self, interface: str) -> list[str]:
+        return self._kismet.build_launch_command(interface)
+
+    def profiles(self) -> dict[str, AttackProfile]:
+        return list_profiles(self.config.home)
 
     # ------------------------------------------------------------------ #
     #  Reportes
