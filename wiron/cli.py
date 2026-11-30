@@ -101,6 +101,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_conv = sub.add_parser("convert", help="Convertir captura .pcapng a formato 22000.")
     p_conv.add_argument("pcapng")
 
+    p_sum = sub.add_parser(
+        "report-summary",
+        help="Agregar los reportes del engagement en un resumen consolidado.",
+    )
+    p_sum.add_argument(
+        "--no-write", action="store_true", help="Solo mostrar el resumen, sin escribir archivos."
+    )
+
     p_crack = sub.add_parser("crack", help="Crackear un hash 22000 con hashcat.")
     p_crack.add_argument("hashfile")
     p_crack.add_argument("wordlist")
@@ -340,6 +348,24 @@ def _run_convert(service: WironService, args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_report_summary(service: WironService, args: argparse.Namespace) -> int:
+    if args.no_write:
+        summary = service.aggregate_engagement()
+        paths: list = []
+    else:
+        summary, paths = service.write_engagement_summary()
+    if summary.runs == 0:
+        print("No hay reportes que agregar (ejecuta una auditoría con --report primero).")
+        return 1
+    print(f"Engagement: {summary.runs} corrida(s) agregadas.")
+    print(f"  Redes únicas: {len(summary.networks)}")
+    print(f"  Credenciales recuperadas: {len(summary.credentials)}")
+    print(f"  Capturas: {len(summary.captures)}")
+    for path in paths:
+        print(f"  Escrito: {path}")
+    return 0
+
+
 def _print_credentials(creds: list) -> None:
     for cred in creds:
         print(f"  [CLAVE] {cred.ssid or '<ssid?>'} ({cred.bssid or '?'}) -> {cred.password}")
@@ -463,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_capture(service, args)
         if command == "convert":
             return _run_convert(service, args)
+        if command == "report-summary":
+            return _run_report_summary(service, args)
         if command == "crack":
             return _run_crack(service, args)
         if command == "pmkid":

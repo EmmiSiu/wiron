@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+
 from tests.conftest import IW_DEV, IW_PHY0, IW_PHY1
+from wiron.config import Config
 from wiron.core.testing import FakeRunner
 from wiron.services import WironService
 
@@ -16,6 +19,30 @@ def _service() -> WironService:
     runner.add(["iw", "phy", "phy1", "info"], IW_PHY1)
     runner.add(["aireplay-ng", "--test"], AIREPLAY_OK)
     return WironService(runner=runner)
+
+
+def test_engagement_summary_end_to_end(tmp_path):
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir(parents=True)
+    (reports_dir / "reporte_1.json").write_text(
+        json.dumps(
+            {
+                "generated_at": "2026-01-01T10:00:00Z",
+                "authorized": True,
+                "networks": [{"bssid": "AA", "ssid": "LAB"}],
+                "credentials": [{"bssid": "AA", "ssid": "LAB", "password": "clave"}],
+                "captures": ["c/1.pcapng"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    svc = WironService(runner=FakeRunner(), config=Config(home=tmp_path))
+
+    summary, paths = svc.write_engagement_summary()
+    assert summary.runs == 1
+    assert len(summary.credentials) == 1
+    assert any(p.name.startswith("resumen_engagement") for p in paths)
+    assert all(p.is_file() for p in paths)
 
 
 def test_injection_result_is_cached_on_interface():
