@@ -44,6 +44,26 @@ def test_version_exits():
     assert exc.value.code == 0
 
 
+def test_parser_doctor():
+    args = _build_parser().parse_args(["doctor"])
+    assert args.command == "doctor"
+
+
+def test_parser_dry_run_global():
+    args = _build_parser().parse_args(["--dry-run", "monitor", "start", "wlan0"])
+    assert args.dry_run is True
+    assert args.command == "monitor"
+
+
+def test_print_doctor_renders(service: WironService, capsys):
+    from wiron.cli import _print_doctor
+
+    rc = _print_doctor(service)
+    assert rc in (0, 1)
+    out = capsys.readouterr().out
+    assert "doctor" in out.lower() or "Chequeo" in out
+
+
 def test_print_interfaces_renders(service: WironService, capsys):
     rc = _print_interfaces(service)
     assert rc == 0

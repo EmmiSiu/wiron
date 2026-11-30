@@ -144,8 +144,10 @@ controlado, ambos **solo** contra objetivos dentro del `scope`; `Esc` vuelve.
 ### CLI (no interactiva)
 
 ```bash
+sudo wiron doctor                # preflight: root, iw, rfkill, herramientas…
 wiron interfaces                 # listar interfaces y capacidades
 wiron tools                      # qué herramientas están instaladas
+wiron --dry-run monitor start wlan0   # previsualizar comandos sin ejecutarlos
 sudo wiron monitor start wlan0   # activar modo monitor (método iw)
 sudo wiron monitor start wlan0 --method airmon-ng --kill
 sudo wiron monitor stop wlan0    # restaurar managed

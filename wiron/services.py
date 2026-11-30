@@ -16,6 +16,7 @@ from wiron.core.injection import InjectionTester, InjectionTestResult
 from wiron.core.interfaces import InterfaceDetector
 from wiron.core.models import MonitorResult, Network, WifiInterface
 from wiron.core.monitor import MonitorManager
+from wiron.core.preflight import CheckResult, Doctor
 from wiron.core.selector import ScoredInterface, rank_interfaces, select_best
 from wiron.core.shell import CommandRunner, default_runner
 from wiron.core.wordlists import list_wordlists, resolve_wordlist
@@ -56,6 +57,15 @@ class WironService:
         self._hcxtools = HcxTools(runner=self._runner)
         self._hashcat = Hashcat(runner=self._runner)
         self._injection = InjectionTester(runner=self._runner)
+
+    # ------------------------------------------------------------------ #
+    #  Preflight
+    # ------------------------------------------------------------------ #
+    def doctor(self) -> list[CheckResult]:
+        """Ejecuta los chequeos de preflight (``wiron doctor``)."""
+        return Doctor(
+            runner=self._runner, config=self.config, detector=self._detector
+        ).run_all()
 
     # ------------------------------------------------------------------ #
     #  Interfaces

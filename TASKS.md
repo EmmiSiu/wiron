@@ -1,0 +1,67 @@
+# WIRON — Plan de tareas (de 0 a probar todo)
+
+Hoja de ruta por sprints desde el estado actual hasta ejecutar una auditoría
+real con un adaptador USB conectado. Cada sprint = una rama + PR a `main`.
+
+Leyenda: `[x]` hecho · `[~]` en curso · `[ ]` pendiente.
+
+---
+
+## Sprint 0 — Núcleo y features base `[x]`
+Entregado en los PR #1–#4 (fusionados a `main`).
+- [x] Núcleo: ejecución segura, detección de interfaces, modo monitor, selector.
+- [x] Pipeline PMKID → 22000 → crack (hcxdumptool/hcxtools/hashcat) + wordlists.
+- [x] Prueba de inyección (`aireplay-ng --test`) + reportes Markdown/JSON.
+- [x] TUI con pantallas de ataque (objetivos dentro del `scope`).
+- [x] install.sh, Dockerfile, 103 tests, ruff + mypy en verde.
+
+## Sprint 1 — Preflight y seguridad de arranque (código) `[x]`
+Objetivo: que el primer arranque falle temprano y claro, y poder previsualizar
+comandos sin ejecutarlos. (PR #5)
+- [x] `wiron doctor`: chequeos de root, `iw`/`ip`, interfaces, `rfkill`
+      (soft-block), procesos interferentes (NetworkManager/wpa_supplicant),
+      herramientas del catálogo, wordlists y versión de hcxdumptool.
+- [x] `--dry-run` global: previsualiza los comandos (sobre todo monitor/deauth/
+      capture) sin ejecutarlos.
+- [x] Auto-detección de la versión de hcxdumptool y del flag de salida
+      (`-w` ≥6.3 vs `-o` antiguas).
+- [x] Tests (114 en total) + PR.
+
+## Sprint 2 — Robustez de captura/escaneo (código) `[ ]`
+Objetivo: que las capturas largas terminen limpias y utilidades de apoyo.
+- [ ] Terminación limpia de procesos de larga duración (SIGTERM→SIGKILL) para
+      que airodump/hcxdumptool cierren bien el CSV/pcapng.
+- [ ] Wrapper de `macchanger` (aleatorización/cambio de MAC) + integración.
+- [ ] Fijar `supports_injection` en la interfaz tras `inject-test` (persistir en
+      el estado de sesión y el reporte).
+- [ ] Tests + PR.
+
+## Sprint 3 — Entorno de ejecución (docs/infra) `[ ]`
+Objetivo: pasar de Windows a un Linux con acceso real al adaptador.
+- [ ] Guía **Kali nativo** (dual-boot / equipo dedicado).
+- [ ] Guía **VM + USB passthrough** (VirtualBox/VMware; o `usbipd` para WSL si
+      aplica) para pasar el adaptador USB al Linux invitado.
+- [ ] Checklist de hardware y drivers (AR9271, RTL8812AU/DKMS, MT76…).
+- [ ] Afinar `install.sh` si hace falta tras pruebas.
+- [ ] PR (docs).
+
+## Sprint 4 — Primera prueba en hardware real (operador) `[ ]`
+Objetivo: de 0 a primer handshake/PMKID contra una red PROPIA autorizada.
+Requiere adaptador USB compatible y un router de pruebas propio.
+- [ ] Conectar adaptador y verificar: `lsusb`, `iw dev`.
+- [ ] `sudo wiron doctor` → todo en verde (o resolver avisos).
+- [ ] `cp scope.example.yml scope.yml` con tu BSSID/SSID;
+      `export WIRON_I_HAVE_AUTHORIZATION=yes`.
+- [ ] `sudo wiron monitor start wlanN --kill` → `sudo wiron inject-test wlanNmon`.
+- [ ] `sudo wiron pmkid wlanNmon rockyou.txt --duration 60 --report`.
+- [ ] Validar end-to-end: handshake/PMKID capturado, CSV/pcapng, reporte MD/JSON.
+- [ ] Registrar resultados y ajustar lo que haga falta.
+
+---
+
+### Notas de entorno
+- La laptop es Windows: WIRON no corre contra radio real ahí. El desarrollo y los
+  tests usan Docker (sin radio); la radio real va en Kali nativo o VM con el USB
+  en passthrough.
+- Regla de trabajo: una rama por feature + PR a `main`, sin `Co-Authored-By`,
+  PRs factuales. Medir funcionalidad, seguridad y rapidez.
