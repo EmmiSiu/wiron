@@ -36,6 +36,7 @@ from wiron.modules.hcxtools import HcxTools
 from wiron.modules.kismet import Kismet
 from wiron.modules.macchanger import MacChanger
 from wiron.modules.reaver import Reaver, WpsAttackResult
+from wiron.modules.wash import Wash, WpsNetwork
 from wiron.profiles import AttackProfile, list_profiles
 from wiron.reporting import EngagementReport, write_report
 
@@ -73,6 +74,7 @@ class WironService:
         self._bettercap = Bettercap(runner=self._runner)
         self._kismet = Kismet(runner=self._runner)
         self._reaver = Reaver(runner=self._runner)
+        self._wash = Wash(runner=self._runner)
         # Caché de resultados de inyección por interfaz (los fija inject-test).
         self._injection_results: dict[str, bool] = {}
 
@@ -227,8 +229,18 @@ class WironService:
         )
 
     # ------------------------------------------------------------------ #
-    #  Ataque WPS (reaver / Pixie Dust)
+    #  WPS: descubrimiento (wash) y ataque (reaver)
     # ------------------------------------------------------------------ #
+    def wps_scan(
+        self,
+        interface: str,
+        *,
+        duration_s: float = 20.0,
+        channel: int | None = None,
+    ) -> list[WpsNetwork]:
+        """Descubre APs con WPS habilitado con wash (no intrusivo, observación)."""
+        return self._wash.scan(interface, duration_s=duration_s, channel=channel)
+
     def wps_attack(
         self,
         interface: str,

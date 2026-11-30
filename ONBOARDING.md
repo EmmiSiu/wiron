@@ -21,9 +21,9 @@ una TUI (Textual), con el núcleo desacoplado de la UI y testeable sin hardware.
   (Sprint 6), que dependen de una corrida real del operador.
 - **187 tests** en verde, `ruff` y `mypy` sin incidencias.
 - CLI con subcomandos: `doctor, interfaces, tools, monitor, macchanger, scan,
-  inject-test, wps, wordlists, profiles, caplets, bettercap, kismet, capture,
-  convert, report-summary, crack, pmkid, quickstart, tui` (+ flags globales
-  `--dry-run`, `--no-banner`).
+  inject-test, wps-scan, wps, wordlists, profiles, caplets, bettercap, kismet,
+  capture, convert, report-summary, crack, pmkid, quickstart, tui` (+ flags
+  globales `--dry-run`, `--no-banner`).
 
 ## Arquitectura (resumen)
 - `wiron/core/` — `shell.py` (runner seguro: sin `shell=True`, allowlist,

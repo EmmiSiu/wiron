@@ -94,3 +94,16 @@ def test_wps_attack_authorized(monkeypatch, tmp_path):
     assert res.success is True
     assert res.pin == "12345670"
     assert res.psk == "laclave"
+
+
+def test_wps_scan_lists_aps():
+    runner = FakeRunner()
+    runner.add(
+        ["wash", "-i", "wlan0mon"],
+        "AA:BB:CC:DD:EE:FF  6  -50  2.0  No  WIRON_LAB\n",
+    )
+    svc = WironService(runner=runner)
+    nets = svc.wps_scan("wlan0mon", duration_s=5.0)
+    assert len(nets) == 1
+    assert nets[0].bssid == "aa:bb:cc:dd:ee:ff"
+    assert nets[0].ssid == "WIRON_LAB"

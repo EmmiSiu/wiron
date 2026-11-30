@@ -168,6 +168,9 @@ wiron crack captures/capture_*.22000 rockyou.txt        # hashcat -m 22000
 # o todo el pipeline de una vez:
 sudo wiron pmkid wlan0mon rockyou.txt --duration 60
 
+# Descubrir APs con WPS habilitado (observación, sin atacar)
+sudo wiron wps-scan wlan0mon --channel 6
+
 # Ataque WPS (Pixie Dust) a un BSSID AUTORIZADO dentro del scope
 export WIRON_I_HAVE_AUTHORIZATION=yes
 sudo wiron wps wlan0mon AA:BB:CC:DD:EE:FF --channel 6   # recupera PIN/PSK si es vulnerable
