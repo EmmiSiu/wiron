@@ -136,7 +136,6 @@ def _print_interfaces(service: WironService) -> int:
         from rich.console import Console
         from rich.table import Table
 
-        inj_label = {True: "sí", False: "no", None: "?"}
         table = Table(title="Interfaces WiFi detectadas")
         for col in (
             "Interfaz", "Chipset/Driver", "Modo", "Monitor", "Inyección", "Bandas", "USB", "Score"
@@ -149,7 +148,7 @@ def _print_interfaces(service: WironService) -> int:
                 i.chipset or i.driver or "—",
                 i.mode.value,
                 "sí" if i.supports_monitor else "no",
-                inj_label[i.supports_injection],
+                i.injection_label,
                 ", ".join(b.value for b in i.bands) or "—",
                 "sí" if i.is_usb else "no",
                 str(scored.score),

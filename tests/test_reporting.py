@@ -55,6 +55,28 @@ def test_to_markdown_contains_sections():
     assert "## Prueba de inyección" in md
 
 
+def test_injection_likely_hint_in_report():
+    report = EngagementReport(
+        interfaces=[
+            WifiInterface(
+                name="wlan0",
+                driver="ath9k_htc",
+                chipset="Atheros AR9271 (ath9k_htc)",
+                supports_monitor=True,
+                supports_injection=None,  # sin test
+                injection_likely=True,  # pista por driver
+            )
+        ],
+    )
+    data = json.loads(report.to_json())
+    assert data["interfaces"][0]["injection_likely"] is True
+    assert data["interfaces"][0]["supports_injection"] is None
+
+    md = report.to_markdown()
+    assert "| probable |" in md
+    assert "estimación por el driver" in md  # nota aclaratoria
+
+
 def test_write_report_creates_files(tmp_path):
     paths = write_report(_sample_report(), tmp_path)
     suffixes = {p.suffix for p in paths}

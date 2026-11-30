@@ -59,6 +59,7 @@ class EngagementReport:
                     "mode": i.mode.value,
                     "supports_monitor": i.supports_monitor,
                     "supports_injection": i.supports_injection,
+                    "injection_likely": i.injection_likely,
                     "bands": [b.value for b in i.bands],
                     "is_usb": i.is_usb,
                 }
@@ -113,10 +114,16 @@ class EngagementReport:
             lines.append("| Interfaz | Chipset/Driver | Modo | Monitor | Inyección |")
             lines.append("|---|---|---|---|---|")
             for i in self.interfaces:
-                inj = {True: "sí", False: "no", None: "?"}[i.supports_injection]
                 mon = "sí" if i.supports_monitor else "no"
                 chip = i.chipset or i.driver or "—"
+                inj = i.injection_label
                 lines.append(f"| {i.name} | {chip} | {i.mode.value} | {mon} | {inj} |")
+            if any(i.injection_label == "probable" for i in self.interfaces):
+                lines.append("")
+                lines.append(
+                    '_Inyección "probable" = estimación por el driver, sin test. '
+                    "Confírmala con `wiron inject-test`._"
+                )
         else:
             lines.append("_Sin interfaces registradas._")
         lines.append("")

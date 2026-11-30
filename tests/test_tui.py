@@ -32,7 +32,7 @@ def test_app_composes_and_lists_interfaces():
             await pilot.pause()
             await pilot.pause()
             table = app.query_one("#iface_table", DataTable)
-            assert len(table.columns) == 6
+            assert len(table.columns) == 7
             assert app.title == "WIRON"
 
     asyncio.run(scenario())
