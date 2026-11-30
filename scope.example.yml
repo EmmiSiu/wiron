@@ -1,0 +1,15 @@
+# Alcance del engagement (copia este fichero a `scope.yml` y edítalo).
+#
+# WIRON usa este alcance para BLOQUEAR acciones intrusivas (p. ej. deauth)
+# contra objetivos que no hayas declarado explícitamente como autorizados.
+#
+# Declara aquí ÚNICAMENTE redes de tu propiedad o para las que tengas permiso
+# explícito y por escrito. `scope.yml` está en .gitignore y no se versiona.
+
+authorized_bssids:
+  - "AA:BB:CC:DD:EE:FF"   # Mi router de laboratorio
+  # - "11:22:33:44:55:66"
+
+authorized_ssids:
+  - "WIRON_LAB"
+  # - "MI_RED_DE_PRUEBAS"

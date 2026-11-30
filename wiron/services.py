@@ -1,0 +1,89 @@
+"""Capa de servicios: API de alto nivel que consume la UI (TUI y CLI).
+
+Mantener aquí la orquestación permite que la interfaz sea delgada y que toda la
+lógica útil quede cubierta por tests sin depender de Textual ni de un TTY.
+"""
+
+from __future__ import annotations
+
+import logging
+
+from wiron.config import Config, load_config
+from wiron.core.interfaces import InterfaceDetector
+from wiron.core.models import MonitorResult, Network, WifiInterface
+from wiron.core.monitor import MonitorManager
+from wiron.core.selector import ScoredInterface, rank_interfaces, select_best
+from wiron.core.shell import CommandRunner, default_runner
+from wiron.modules.aircrack import AircrackSuite
+from wiron.modules.catalog import TOOL_CATALOG, ToolInfo
+
+logger = logging.getLogger(__name__)
+
+
+class WironService:
+    """Fachada de operaciones de WIRON."""
+
+    def __init__(
+        self,
+        runner: CommandRunner | None = None,
+        config: Config | None = None,
+    ) -> None:
+        self._runner = runner or default_runner()
+        self.config = config or load_config()
+        self._detector = InterfaceDetector(runner=self._runner)
+        self._monitor = MonitorManager(runner=self._runner)
+        self._aircrack = AircrackSuite(runner=self._runner)
+
+    # ------------------------------------------------------------------ #
+    #  Interfaces
+    # ------------------------------------------------------------------ #
+    def list_interfaces(self) -> list[WifiInterface]:
+        return self._detector.detect()
+
+    def rank_interfaces(self) -> list[ScoredInterface]:
+        return rank_interfaces(self.list_interfaces())
+
+    def best_interface(self) -> WifiInterface | None:
+        return select_best(self.list_interfaces())
+
+    # ------------------------------------------------------------------ #
+    #  Modo monitor
+    # ------------------------------------------------------------------ #
+    def enable_monitor(
+        self,
+        interface: str,
+        *,
+        method: str = "iw",
+        kill_interfering: bool = False,
+    ) -> MonitorResult:
+        return self._monitor.enable_monitor(
+            interface, method=method, kill_interfering=kill_interfering
+        )
+
+    def disable_monitor(self, interface: str, *, method: str = "iw") -> MonitorResult:
+        return self._monitor.disable_monitor(interface, method=method)
+
+    # ------------------------------------------------------------------ #
+    #  Herramientas (catálogo)
+    # ------------------------------------------------------------------ #
+    def tool_status(self) -> list[tuple[ToolInfo, bool]]:
+        """Devuelve cada herramienta del catálogo y si está instalada."""
+        return [(tool, self._runner.which(tool.binary) is not None) for tool in TOOL_CATALOG]
+
+    # ------------------------------------------------------------------ #
+    #  Escaneo
+    # ------------------------------------------------------------------ #
+    def scan(
+        self,
+        interface: str,
+        *,
+        duration_s: float = 20.0,
+        channel: int | None = None,
+    ) -> list[Network]:
+        self.config.ensure_dirs()
+        return self._aircrack.scan(
+            interface,
+            duration_s=duration_s,
+            channel=channel,
+            captures_dir=self.config.captures_dir,
+        )
