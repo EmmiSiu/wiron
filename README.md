@@ -172,6 +172,7 @@ sudo wiron pmkid wlan0mon rockyou.txt --duration 60
 sudo wiron inject-test wlan0mon          # aireplay-ng --test
 sudo wiron scan wlan0mon --report        # escanea y escribe reporte MD/JSON
 sudo wiron pmkid wlan0mon rockyou.txt --report
+wiron report-summary                     # consolida todos los reportes del engagement
 
 # Reconocimiento y perfiles
 sudo wiron bettercap wlan0mon            # lanza bettercap (interactivo)

@@ -10,6 +10,12 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from wiron.aggregate import (
+    EngagementSummary,
+    aggregate_reports,
+    load_reports,
+    write_summary,
+)
 from wiron.authorization import EngagementScope, load_scope
 from wiron.config import Config, load_config
 from wiron.core.injection import InjectionTester, InjectionTestResult
@@ -257,3 +263,16 @@ class WironService:
     ) -> list[Path]:
         self.config.ensure_dirs()
         return write_report(report, self.config.reports_dir, formats=formats)
+
+    def aggregate_engagement(self) -> EngagementSummary:
+        """Consolida todos los reportes ya escritos en un resumen del engagement."""
+        return aggregate_reports(load_reports(self.config.reports_dir))
+
+    def write_engagement_summary(
+        self, *, formats: tuple[str, ...] = ("md", "json")
+    ) -> tuple[EngagementSummary, list[Path]]:
+        """Agrega los reportes del engagement y escribe el resumen. Devuelve ambos."""
+        self.config.ensure_dirs()
+        summary = self.aggregate_engagement()
+        paths = write_summary(summary, self.config.reports_dir, formats=formats)
+        return summary, paths

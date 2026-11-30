@@ -32,6 +32,12 @@ def test_parser_monitor():
     assert args.kill is True
 
 
+def test_parser_report_summary():
+    args = _build_parser().parse_args(["report-summary", "--no-write"])
+    assert args.command == "report-summary"
+    assert args.no_write is True
+
+
 def test_parser_scan_defaults():
     args = _build_parser().parse_args(["scan", "wlan0mon"])
     assert args.duration == 20.0
