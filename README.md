@@ -172,7 +172,18 @@ sudo wiron pmkid wlan0mon rockyou.txt --duration 60
 sudo wiron inject-test wlan0mon          # aireplay-ng --test
 sudo wiron scan wlan0mon --report        # escanea y escribe reporte MD/JSON
 sudo wiron pmkid wlan0mon rockyou.txt --report
+
+# Reconocimiento y perfiles
+sudo wiron bettercap wlan0mon            # lanza bettercap (interactivo)
+sudo wiron kismet wlan1                  # lanza kismet (interactivo)
+wiron profiles                           # perfiles de ataque disponibles
+sudo wiron quickstart --profile pmkid-quick
 ```
+
+> **Nota ética sobre `mdk4`:** figura en el catálogo pero WIRON **no** expone su
+> modo masivo/amok (deauth indiscriminado), que constituye un DoS/targeting
+> masivo fuera del alcance de una auditoría autorizada. El deauth disponible es
+> siempre dirigido a un BSSID dentro del `scope`.
 
 ### Autorización y alcance del engagement
 

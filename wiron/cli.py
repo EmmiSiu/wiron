@@ -79,6 +79,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_inj.add_argument("interface")
 
     sub.add_parser("wordlists", help="Listar wordlists disponibles.")
+    sub.add_parser("profiles", help="Listar perfiles de ataque disponibles.")
+
+    p_bc = sub.add_parser("bettercap", help="Lanzar bettercap (reconocimiento/MITM).")
+    p_bc.add_argument("interface")
+    p_bc.add_argument("--caplet", default=None, help="Caplet de bettercap a cargar.")
+
+    p_ki = sub.add_parser("kismet", help="Lanzar kismet (sniffer 802.11 pasivo).")
+    p_ki.add_argument("interface")
 
     p_cap = sub.add_parser("capture", help="Capturar PMKID/handshake con hcxdumptool.")
     p_cap.add_argument("interface")
@@ -108,6 +116,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_qs.add_argument(
         "interface", nargs="?", default=None, help="Interfaz (auto-selecciona la mejor si falta)."
     )
+    p_qs.add_argument("--profile", default=None, help="Perfil de ataque (ver 'wiron profiles').")
     p_qs.add_argument("--wordlist", default="rockyou.txt", help="Wordlist para el crack.")
     p_qs.add_argument("--duration", type=float, default=60.0, help="Duración de captura (s).")
     p_qs.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
@@ -266,6 +275,36 @@ def _print_wordlists(service: WironService) -> int:
     return 0
 
 
+def _print_profiles(service: WironService) -> int:
+    profiles = service.profiles()
+    print(f"Perfiles disponibles: {len(profiles)}")
+    for name, p in profiles.items():
+        attack = "sí" if p.do_attack else "no"
+        print(f"  {name:16} {p.description}")
+        print(f"    (duración={p.duration_s:.0f}s, wordlist={p.wordlist}, ataca={attack})")
+    return 0
+
+
+def _launch_interactive(argv: list[str], *, dry_run: bool) -> int:
+    if dry_run:
+        print("[dry-run] " + " ".join(argv))
+        return 0
+    import subprocess  # noqa: S404
+
+    print("Lanzando (interactivo): " + " ".join(argv))
+    return subprocess.run(argv).returncode  # noqa: S603
+
+
+def _run_bettercap(service: WironService, args: argparse.Namespace) -> int:
+    argv = service.bettercap_command(args.interface, caplet=args.caplet)
+    return _launch_interactive(argv, dry_run=args.dry_run)
+
+
+def _run_kismet(service: WironService, args: argparse.Namespace) -> int:
+    argv = service.kismet_command(args.interface)
+    return _launch_interactive(argv, dry_run=args.dry_run)
+
+
 def _run_capture(service: WironService, args: argparse.Namespace) -> int:
     pcapng = service.capture_pmkid(
         args.interface, duration_s=args.duration, channel=args.channel
@@ -305,6 +344,21 @@ def _run_quickstart(service: WironService, args: argparse.Namespace) -> int:
 
     symbol = {"ok": "✓", "warn": "!", "error": "✗", "skip": "–"}
 
+    # Parámetros base (CLI) y, si se indica, aplica el perfil encima.
+    wordlist, duration, channel, do_attack = (
+        args.wordlist, args.duration, args.channel, not args.no_attack
+    )
+    if args.profile:
+        try:
+            profile = service.profiles()[args.profile]
+        except KeyError:
+            print(f"Perfil desconocido: {args.profile}. Usa 'wiron profiles'.")
+            return 2
+        wordlist, duration, channel, do_attack = (
+            profile.wordlist, profile.duration_s, profile.channel, profile.do_attack
+        )
+        print(f"Perfil: {profile.name} — {profile.description}")
+
     def emit(name: str, status: str, detail: str) -> None:
         print(f"  [{symbol.get(status, '?')}] {name:10} {detail}")
 
@@ -312,10 +366,10 @@ def _run_quickstart(service: WironService, args: argparse.Namespace) -> int:
     outcome = run_quickstart(
         service,
         interface=args.interface,
-        wordlist=args.wordlist,
-        duration_s=args.duration,
-        channel=args.channel,
-        do_attack=not args.no_attack,
+        wordlist=wordlist,
+        duration_s=duration,
+        channel=channel,
+        do_attack=do_attack,
         emit=emit,
     )
     if outcome.credentials:
@@ -384,6 +438,12 @@ def main(argv: list[str] | None = None) -> int:
             return _run_inject_test(service, args)
         if command == "wordlists":
             return _print_wordlists(service)
+        if command == "profiles":
+            return _print_profiles(service)
+        if command == "bettercap":
+            return _run_bettercap(service, args)
+        if command == "kismet":
+            return _run_kismet(service, args)
         if command == "capture":
             return _run_capture(service, args)
         if command == "convert":

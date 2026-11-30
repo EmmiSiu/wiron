@@ -65,6 +65,22 @@ Pasos a validar en hardware (los ejecuta el operador):
 - [ ] Validar: handshake/PMKID capturado, CSV/pcapng, reporte MD/JSON.
 - [ ] Registrar resultados y ajustar lo que haga falta.
 
+## Sprint 5 — Más wrappers + perfiles de ataque (código) `[x]`
+Objetivo: ampliar cobertura de herramientas y reutilizar configuraciones. (PR #9)
+- [x] Wrapper de `bettercap` (reconocimiento/MITM, lanzamiento interactivo).
+- [x] Wrapper de `kismet` (sniffer pasivo).
+- [x] Perfiles de ataque (`recon`, `pmkid-quick`, `pmkid-thorough`) ampliables
+      con `profiles.yml`; CLI `profiles` y `quickstart --profile`.
+- [x] `mdk4`: se deja en el catálogo pero **no** se expone su modo masivo/amok
+      (deauth masivo = DoS/targeting masivo, fuera del alcance ético de WIRON).
+- [x] Tests (140 en total) + PR.
+
+## Sprint 6 — Afinar install.sh (tras pruebas reales) `[ ]`
+Objetivo: incorporar lo aprendido en el hardware real.
+- [ ] Ajustes de paquetes/drivers según lo que surja del Sprint 4.
+- [ ] Opcional: instalación guiada de drivers DKMS (Realtek 88XXAU) con detección.
+- [ ] PR.
+
 ---
 
 ### Notas de entorno
