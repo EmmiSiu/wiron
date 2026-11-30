@@ -78,6 +78,18 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_inj.add_argument("interface")
 
+    p_wps = sub.add_parser(
+        "wps", help="Ataque WPS (Pixie Dust/PIN) a un BSSID autorizado (requiere autorización)."
+    )
+    p_wps.add_argument("interface")
+    p_wps.add_argument("bssid")
+    p_wps.add_argument("--channel", type=int, default=None, help="Canal del AP objetivo.")
+    p_wps.add_argument("--pin", default=None, help="Probar un PIN concreto (4–8 dígitos).")
+    p_wps.add_argument(
+        "--no-pixie", action="store_true", help="Desactivar Pixie Dust (fuerza bruta de PIN)."
+    )
+    p_wps.add_argument("--timeout", type=float, default=180.0, help="Timeout del ataque (s).")
+
     sub.add_parser("wordlists", help="Listar wordlists disponibles.")
     sub.add_parser("profiles", help="Listar perfiles de ataque disponibles.")
     sub.add_parser("caplets", help="Listar caplets de bettercap con nombre.")
@@ -279,6 +291,28 @@ def _run_inject_test(service: WironService, args: argparse.Namespace) -> int:
     return 0 if result.working else 1
 
 
+def _run_wps(service: WironService, args: argparse.Namespace) -> int:
+    result = service.wps_attack(
+        args.interface,
+        args.bssid,
+        channel=args.channel,
+        pixie_dust=not args.no_pixie,
+        pin=args.pin,
+        timeout=args.timeout,
+    )
+    if result.success:
+        print(f"WPS: objetivo {result.bssid}")
+        if result.ssid:
+            print(f"  SSID: {result.ssid}")
+        if result.pin:
+            print(f"  PIN WPS: {result.pin}")
+        if result.psk:
+            print(f"  PSK (WPA): {result.psk}")
+        return 0
+    print(f"WPS: sin resultado contra {result.bssid} (prueba Pixie Dust en otro chipset o PIN).")
+    return 1
+
+
 def _print_wordlists(service: WironService) -> int:
     wls = service.list_wordlists()
     print(f"Wordlists disponibles: {len(wls)}")
@@ -475,6 +509,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_scan(service, args)
         if command == "inject-test":
             return _run_inject_test(service, args)
+        if command == "wps":
+            return _run_wps(service, args)
         if command == "wordlists":
             return _print_wordlists(service)
         if command == "profiles":

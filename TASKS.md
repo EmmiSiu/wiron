@@ -83,6 +83,17 @@ Mejoras proactivas hechas; el afinado dirigido por pruebas espera al Sprint 4.
 - [x] Mensajes finales apuntan a `wiron quickstart`.
 - [ ] Ajustes dirigidos por lo que surja de tu ejecución real del Sprint 4.
 
+## Sprint 7 — Pulido pre-hardware (ideas abiertas) `[x]`
+Objetivo: cerrar las ideas abiertas de código que no dependen del hardware.
+- [x] Pista de inyección por driver en la detección inicial (PR #12): `interfaces`
+      muestra "probable" antes de testear; en CLI, TUI y reporte.
+- [x] Caplets de bettercap con nombre (PR #13): `wifi-recon`/`net-recon`/`ble-recon`
+      de solo observación, ampliables con `caplets.yml`; `wiron caplets`.
+- [x] Reportes agregados por engagement (PR #14): `wiron report-summary` consolida
+      todas las corridas (redes únicas, credenciales, capturas, rango temporal).
+- [x] Ataque WPS con reaver (Pixie Dust/PIN) dirigido y autorizado: `wiron wps`,
+      detrás de autorización + scope (igual que el deauth).
+
 ---
 
 ### Notas de entorno

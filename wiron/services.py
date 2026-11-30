@@ -35,6 +35,7 @@ from wiron.modules.hcxdumptool import HcxDumptool
 from wiron.modules.hcxtools import HcxTools
 from wiron.modules.kismet import Kismet
 from wiron.modules.macchanger import MacChanger
+from wiron.modules.reaver import Reaver, WpsAttackResult
 from wiron.profiles import AttackProfile, list_profiles
 from wiron.reporting import EngagementReport, write_report
 
@@ -71,6 +72,7 @@ class WironService:
         self._macchanger = MacChanger(runner=self._runner)
         self._bettercap = Bettercap(runner=self._runner)
         self._kismet = Kismet(runner=self._runner)
+        self._reaver = Reaver(runner=self._runner)
         # Caché de resultados de inyección por interfaz (los fija inject-test).
         self._injection_results: dict[str, bool] = {}
 
@@ -222,6 +224,30 @@ class WironService:
         """Deauth controlado. Bloqueado sin autorización o fuera del alcance."""
         self._aircrack.deauth(
             interface, bssid, scope=self.scope(), count=count, client=client
+        )
+
+    # ------------------------------------------------------------------ #
+    #  Ataque WPS (reaver / Pixie Dust)
+    # ------------------------------------------------------------------ #
+    def wps_attack(
+        self,
+        interface: str,
+        bssid: str,
+        *,
+        channel: int | None = None,
+        pixie_dust: bool = True,
+        pin: str | None = None,
+        timeout: float = 180.0,
+    ) -> WpsAttackResult:
+        """Ataque WPS con reaver. Bloqueado sin autorización o fuera del alcance."""
+        return self._reaver.attack(
+            interface,
+            bssid,
+            scope=self.scope(),
+            channel=channel,
+            pixie_dust=pixie_dust,
+            pin=pin,
+            timeout=timeout,
         )
 
     # ------------------------------------------------------------------ #

@@ -16,13 +16,14 @@ hashcat, reaver/bully/pixiewps, bettercap, kismet, macchanger…) desde una CLI 
 una TUI (Textual), con el núcleo desacoplado de la UI y testeable sin hardware.
 
 ## Estado actual (todo en `main`)
-- **10 PRs fusionados** (historial lineal). Sprints 0–6 completos salvo la
-  ejecución en hardware (Sprint 4) y el afinado final de `install.sh` (Sprint 6),
-  que dependen de una corrida real del operador.
-- **140 tests** en verde, `ruff` y `mypy` sin incidencias.
+- **13 PRs fusionados** (historial lineal). Sprints 0–3 y 5–7 completos; faltan
+  solo la ejecución en hardware (Sprint 4) y el afinado final de `install.sh`
+  (Sprint 6), que dependen de una corrida real del operador.
+- **187 tests** en verde, `ruff` y `mypy` sin incidencias.
 - CLI con subcomandos: `doctor, interfaces, tools, monitor, macchanger, scan,
-  inject-test, wordlists, profiles, bettercap, kismet, capture, convert, crack,
-  pmkid, quickstart, tui` (+ flags globales `--dry-run`, `--no-banner`).
+  inject-test, wps, wordlists, profiles, caplets, bettercap, kismet, capture,
+  convert, report-summary, crack, pmkid, quickstart, tui` (+ flags globales
+  `--dry-run`, `--no-banner`).
 
 ## Arquitectura (resumen)
 - `wiron/core/` — `shell.py` (runner seguro: sin `shell=True`, allowlist,
@@ -65,8 +66,12 @@ make docker-build && make docker-test && make docker-smoke
    ```
    Validar: handshake/PMKID capturado, CSV/pcapng, reporte MD/JSON.
 2. **Sprint 6 — afinar `install.sh`** con lo que surja de (1): paquetes/drivers.
-3. Ideas abiertas: fijar `supports_injection` también en la detección inicial,
-   más caplets de bettercap, exportar reportes agregados por engagement.
+3. ✅ **Ideas abiertas (Sprint 7, cerradas):** pista de inyección por driver
+   (PR #12), caplets de bettercap con nombre (PR #13), reportes agregados por
+   engagement (PR #14) y ataque WPS con reaver (`wiron wps`).
+4. Ideas nuevas: cablear WPS en el `quickstart` y reflejar el PIN/PSK en el
+   reporte; wrapper de `bully`/`pixiewps` como alternativas; captura de handshake
+   WPA por deauth dirigido (además del PMKID).
 
 ## Decisión ética registrada
 `mdk4` figura en el catálogo pero **no** se expone su modo masivo/amok (deauth
