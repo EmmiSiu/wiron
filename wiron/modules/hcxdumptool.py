@@ -15,6 +15,7 @@ considera una acción intrusiva y requiere declaración de autorización.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -25,6 +26,25 @@ from wiron.modules.base import ToolWrapper
 
 logger = logging.getLogger(__name__)
 
+# Flag de salida pcapng por defecto (serie 6.3.x). Antiguas usaban "-o".
+DEFAULT_OUTPUT_FLAG = "-w"
+_VERSION_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
+
+
+def parse_version(text: str) -> tuple[int, int] | None:
+    """Extrae (major, minor) de la salida de ``hcxdumptool --version``."""
+    m = _VERSION_RE.search(text)
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)))
+
+
+def flag_for_version(version: tuple[int, int] | None) -> str:
+    """Devuelve el flag de salida pcapng según la versión de hcxdumptool."""
+    if version is None:
+        return DEFAULT_OUTPUT_FLAG
+    return "-w" if version >= (6, 3) else "-o"
+
 
 class HcxDumptool(ToolWrapper):
     """Orquesta hcxdumptool para capturar PMKID/handshakes."""
@@ -33,8 +53,19 @@ class HcxDumptool(ToolWrapper):
     apt_package = "hcxdumptool"
     version_flag = "--version"
 
-    #: Flag de salida pcapng (6.3.x: ``-w``; versiones antiguas usaban ``-o``).
-    OUTPUT_FLAG = "-w"
+    #: Flag de salida pcapng por defecto (6.3.x: ``-w``; antiguas: ``-o``).
+    OUTPUT_FLAG = DEFAULT_OUTPUT_FLAG
+
+    def resolve_output_flag(self) -> str:
+        """Determina el flag de salida consultando la versión instalada.
+
+        Si no se puede determinar, usa :attr:`OUTPUT_FLAG` como fallback.
+        """
+        try:
+            res = self._runner.run([self.binary, "--version"])
+            return flag_for_version(parse_version(res.stdout + "\n" + res.stderr))
+        except Exception:  # noqa: BLE001 - best-effort, no debe romper la captura
+            return self.OUTPUT_FLAG
 
     @staticmethod
     def build_argv(
@@ -72,7 +103,8 @@ class HcxDumptool(ToolWrapper):
         out_dir = captures_dir or Path.cwd() / "captures"
         out_dir.mkdir(parents=True, exist_ok=True)
         pcapng = out_dir / f"capture_{int(time.time())}.pcapng"
-        argv = self.build_argv(interface, str(pcapng), channel=channel)
+        flag = self.resolve_output_flag()
+        argv = self.build_argv(interface, str(pcapng), channel=channel, output_flag=flag)
 
         logger.warning("Iniciando captura AUTORIZADA con hcxdumptool en %s", interface)
         try:

@@ -15,6 +15,8 @@ from wiron import __version__
 from wiron.authorization import is_acknowledged, load_scope
 from wiron.config import load_config
 from wiron.core.exceptions import WironError
+from wiron.core.preflight import Severity
+from wiron.core.shell import SubprocessRunner
 from wiron.disclaimer import SHORT_BANNER, render_disclaimer
 from wiron.logging_setup import setup_logging
 from wiron.reporting import EngagementReport
@@ -34,10 +36,16 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-banner", action="store_true", help="No mostrar el disclaimer al arrancar."
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Previsualizar los comandos sin ejecutarlos (útil para monitor/deauth/capture).",
+    )
 
     sub = parser.add_subparsers(dest="command")
 
     sub.add_parser("tui", help="Lanzar la interfaz TUI (por defecto).")
+    sub.add_parser("doctor", help="Chequeos de preflight (root, iw, rfkill, herramientas…).")
     sub.add_parser("interfaces", help="Listar interfaces WiFi detectadas.")
     sub.add_parser("tools", help="Mostrar herramientas integradas y su disponibilidad.")
 
@@ -138,6 +146,31 @@ def _print_tools(service: WironService) -> int:
         for tool, ok in status:
             print(f"[{'x' if ok else ' '}] {tool.name} ({tool.category})")
     return 0
+
+
+def _print_doctor(service: WironService) -> int:
+    results = service.doctor()
+    icon = {
+        Severity.OK: "[green]OK[/green]",
+        Severity.INFO: "[cyan]i[/cyan]",
+        Severity.WARN: "[yellow]![/yellow]",
+        Severity.ERROR: "[red]X[/red]",
+    }
+    try:
+        from rich.console import Console
+        from rich.table import Table
+
+        table = Table(title="WIRON · preflight (doctor)")
+        for col in ("Estado", "Chequeo", "Detalle"):
+            table.add_column(col)
+        for r in results:
+            table.add_row(icon[r.severity], r.name, r.detail)
+        Console().print(table)
+    except Exception:  # noqa: BLE001
+        for r in results:
+            print(f"[{r.severity.value:5}] {r.name}: {r.detail}")
+    has_error = any(r.severity is Severity.ERROR for r in results)
+    return 1 if has_error else 0
 
 
 def _run_monitor(service: WironService, args: argparse.Namespace) -> int:
@@ -264,7 +297,12 @@ def main(argv: list[str] | None = None) -> int:
             run()
             return 0
 
-        service = WironService(config=config)
+        runner = SubprocessRunner(dry_run=True) if args.dry_run else None
+        if args.dry_run:
+            print("[dry-run] Los comandos se mostrarán sin ejecutarse.", file=sys.stderr)
+        service = WironService(runner=runner, config=config)
+        if command == "doctor":
+            return _print_doctor(service)
         if command == "interfaces":
             return _print_interfaces(service)
         if command == "tools":
