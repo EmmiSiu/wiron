@@ -12,10 +12,12 @@ import logging
 import sys
 
 from wiron import __version__
+from wiron.authorization import is_acknowledged, load_scope
 from wiron.config import load_config
 from wiron.core.exceptions import WironError
 from wiron.disclaimer import SHORT_BANNER, render_disclaimer
 from wiron.logging_setup import setup_logging
+from wiron.reporting import EngagementReport
 from wiron.services import WironService
 
 logger = logging.getLogger("wiron")
@@ -53,6 +55,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("interface")
     p_scan.add_argument("--duration", type=float, default=20.0, help="Duración en segundos.")
     p_scan.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+    p_scan.add_argument("--report", action="store_true", help="Escribir reporte Markdown/JSON.")
+
+    p_inj = sub.add_parser(
+        "inject-test", help="Probar inyección con aireplay-ng --test (interfaz en monitor)."
+    )
+    p_inj.add_argument("interface")
 
     sub.add_parser("wordlists", help="Listar wordlists disponibles.")
 
@@ -75,6 +83,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pmkid.add_argument("wordlist")
     p_pmkid.add_argument("--duration", type=float, default=60.0, help="Duración de captura (s).")
     p_pmkid.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+    p_pmkid.add_argument("--report", action="store_true", help="Escribir reporte Markdown/JSON.")
 
     return parser
 
@@ -144,13 +153,35 @@ def _run_monitor(service: WironService, args: argparse.Namespace) -> int:
     return 0 if result.success else 1
 
 
+def _write_report(service: WironService, **fields) -> None:
+    scope = load_scope(service.config.scope_file)
+    report = EngagementReport(
+        authorized=is_acknowledged(), scope_defined=scope.defined, **fields
+    )
+    for path in service.write_report(report):
+        print(f"  reporte: {path}")
+
+
 def _run_scan(service: WironService, args: argparse.Namespace) -> int:
     networks = service.scan(args.interface, duration_s=args.duration, channel=args.channel)
     print(f"Redes detectadas: {len(networks)}")
     for net in networks:
         print(f"  {net.ssid or '<oculto>':24} {net.bssid}  ch{net.channel}  "
               f"{net.encryption}  {net.signal_dbm} dBm  clientes={len(net.clients)}")
+    if args.report:
+        _write_report(service, networks=networks)
     return 0
+
+
+def _run_inject_test(service: WironService, args: argparse.Namespace) -> int:
+    result = service.test_injection(args.interface)
+    estado = "FUNCIONA" if result.working else "NO funciona"
+    print(f"Inyección en {result.interface}: {estado}")
+    if result.responsive_aps is not None:
+        print(f"  AP que responden: {result.responsive_aps}")
+    if result.best_percentage is not None:
+        print(f"  Mejor porcentaje: {result.best_percentage}%")
+    return 0 if result.working else 1
 
 
 def _print_wordlists(service: WironService) -> int:
@@ -205,6 +236,9 @@ def _run_pmkid(service: WironService, args: argparse.Namespace) -> int:
     if result.hashfile:
         print(f"  hashes:   {result.hashfile}")
     _print_credentials(result.credentials)
+    if args.report:
+        captures = [str(result.pcapng)] if result.pcapng else []
+        _write_report(service, credentials=result.credentials, captures=captures)
     return 0 if result.credentials else 1
 
 
@@ -239,6 +273,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_monitor(service, args)
         if command == "scan":
             return _run_scan(service, args)
+        if command == "inject-test":
+            return _run_inject_test(service, args)
         if command == "wordlists":
             return _print_wordlists(service)
         if command == "capture":

@@ -152,6 +152,11 @@ wiron convert captures/capture_*.pcapng                 # → .22000
 wiron crack captures/capture_*.22000 rockyou.txt        # hashcat -m 22000
 # o todo el pipeline de una vez:
 sudo wiron pmkid wlan0mon rockyou.txt --duration 60
+
+# Prueba real de inyección y reportes
+sudo wiron inject-test wlan0mon          # aireplay-ng --test
+sudo wiron scan wlan0mon --report        # escanea y escribe reporte MD/JSON
+sudo wiron pmkid wlan0mon rockyou.txt --report
 ```
 
 ### Autorización y alcance del engagement
@@ -242,8 +247,8 @@ herramienta nueva es añadir una entrada y, opcionalmente, un wrapper.
 
 - [x] Wrappers dedicados para hcxdumptool/hcxtools/hashcat (PMKID → 22000 → crack).
 - [x] Gestión de wordlists.
-- [ ] Prueba real de inyección (`aireplay-ng --test`).
-- [ ] Generación de reportes (Markdown/JSON) del engagement.
+- [x] Prueba real de inyección (`aireplay-ng --test`).
+- [x] Generación de reportes (Markdown/JSON) del engagement.
 - [ ] Pantallas de ataque en la TUI (selección de objetivo dentro del scope).
 
 ---

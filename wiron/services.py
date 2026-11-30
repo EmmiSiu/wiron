@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from wiron.config import Config, load_config
+from wiron.core.injection import InjectionTester, InjectionTestResult
 from wiron.core.interfaces import InterfaceDetector
 from wiron.core.models import MonitorResult, Network, WifiInterface
 from wiron.core.monitor import MonitorManager
@@ -22,6 +23,7 @@ from wiron.modules.catalog import TOOL_CATALOG, ToolInfo
 from wiron.modules.hashcat import CrackResult, Hashcat
 from wiron.modules.hcxdumptool import HcxDumptool
 from wiron.modules.hcxtools import HcxTools
+from wiron.reporting import EngagementReport, write_report
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,7 @@ class WironService:
         self._hcxdump = HcxDumptool(runner=self._runner)
         self._hcxtools = HcxTools(runner=self._runner)
         self._hashcat = Hashcat(runner=self._runner)
+        self._injection = InjectionTester(runner=self._runner)
 
     # ------------------------------------------------------------------ #
     #  Interfaces
@@ -168,3 +171,18 @@ class WironService:
         return PmkidAttackResult(
             pcapng=pcapng, hashfile=hashfile, credentials=creds, message=msg
         )
+
+    # ------------------------------------------------------------------ #
+    #  Prueba de inyección
+    # ------------------------------------------------------------------ #
+    def test_injection(self, interface: str) -> InjectionTestResult:
+        return self._injection.test(interface)
+
+    # ------------------------------------------------------------------ #
+    #  Reportes
+    # ------------------------------------------------------------------ #
+    def write_report(
+        self, report: EngagementReport, *, formats: tuple[str, ...] = ("md", "json")
+    ) -> list[Path]:
+        self.config.ensure_dirs()
+        return write_report(report, self.config.reports_dir, formats=formats)
