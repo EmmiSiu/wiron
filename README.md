@@ -143,6 +143,15 @@ sudo wiron monitor start wlan0   # activar modo monitor (método iw)
 sudo wiron monitor start wlan0 --method airmon-ng --kill
 sudo wiron monitor stop wlan0    # restaurar managed
 sudo wiron scan wlan0mon --duration 30 --channel 6
+
+# Pipeline PMKID → 22000 → crack
+wiron wordlists                          # listar diccionarios disponibles
+export WIRON_I_HAVE_AUTHORIZATION=yes    # requerido para capturar
+sudo wiron capture wlan0mon --duration 60 --channel 6   # captura .pcapng
+wiron convert captures/capture_*.pcapng                 # → .22000
+wiron crack captures/capture_*.22000 rockyou.txt        # hashcat -m 22000
+# o todo el pipeline de una vez:
+sudo wiron pmkid wlan0mon rockyou.txt --duration 60
 ```
 
 ### Autorización y alcance del engagement
@@ -231,11 +240,11 @@ herramienta nueva es añadir una entrada y, opcionalmente, un wrapper.
 
 ## Roadmap
 
-- Wrappers dedicados para hcxdumptool/hashcat (captura PMKID → 22000 → crack).
-- Pantallas de ataque en la TUI (selección de objetivo dentro del scope).
-- Prueba real de inyección (`aireplay-ng --test`).
-- Generación de reportes (Markdown/JSON) del engagement.
-- Gestión de wordlists y perfiles de ataque.
+- [x] Wrappers dedicados para hcxdumptool/hcxtools/hashcat (PMKID → 22000 → crack).
+- [x] Gestión de wordlists.
+- [ ] Prueba real de inyección (`aireplay-ng --test`).
+- [ ] Generación de reportes (Markdown/JSON) del engagement.
+- [ ] Pantallas de ataque en la TUI (selección de objetivo dentro del scope).
 
 ---
 
