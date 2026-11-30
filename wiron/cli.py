@@ -101,6 +101,20 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pmkid.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
     p_pmkid.add_argument("--report", action="store_true", help="Escribir reporte Markdown/JSON.")
 
+    p_qs = sub.add_parser(
+        "quickstart",
+        help="Flujo guiado 0→handshake (doctor→monitor→inyección→pmkid→reporte).",
+    )
+    p_qs.add_argument(
+        "interface", nargs="?", default=None, help="Interfaz (auto-selecciona la mejor si falta)."
+    )
+    p_qs.add_argument("--wordlist", default="rockyou.txt", help="Wordlist para el crack.")
+    p_qs.add_argument("--duration", type=float, default=60.0, help="Duración de captura (s).")
+    p_qs.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+    p_qs.add_argument(
+        "--no-attack", action="store_true", help="Parar tras la prueba de inyección."
+    )
+
     return parser
 
 
@@ -286,6 +300,32 @@ def _run_crack(service: WironService, args: argparse.Namespace) -> int:
     return 0 if creds else 1
 
 
+def _run_quickstart(service: WironService, args: argparse.Namespace) -> int:
+    from wiron.quickstart import run_quickstart
+
+    symbol = {"ok": "✓", "warn": "!", "error": "✗", "skip": "–"}
+
+    def emit(name: str, status: str, detail: str) -> None:
+        print(f"  [{symbol.get(status, '?')}] {name:10} {detail}")
+
+    print("== WIRON quickstart ==")
+    outcome = run_quickstart(
+        service,
+        interface=args.interface,
+        wordlist=args.wordlist,
+        duration_s=args.duration,
+        channel=args.channel,
+        do_attack=not args.no_attack,
+        emit=emit,
+    )
+    if outcome.credentials:
+        _print_credentials(outcome.credentials)
+    if outcome.aborted:
+        print("Flujo abortado: revisa el paso en error.")
+        return 1
+    return 0
+
+
 def _run_pmkid(service: WironService, args: argparse.Namespace) -> int:
     result = service.pmkid_attack(
         args.interface, args.wordlist, duration_s=args.duration, channel=args.channel
@@ -352,6 +392,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_crack(service, args)
         if command == "pmkid":
             return _run_pmkid(service, args)
+        if command == "quickstart":
+            return _run_quickstart(service, args)
     except WironError as exc:
         logger.error("%s", exc)
         return 2

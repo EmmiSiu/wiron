@@ -46,16 +46,23 @@ Objetivo: pasar de Windows a un Linux con acceso real al adaptador.
 - [x] Troubleshooting común + verificación con `wiron doctor`.
 - [~] Afinar `install.sh`: pendiente de las pruebas reales (Sprint 4).
 
-## Sprint 4 — Primera prueba en hardware real (operador) `[ ]`
+## Sprint 4 — Primera prueba en hardware real (operador) `[~]`
 Objetivo: de 0 a primer handshake/PMKID contra una red PROPIA autorizada.
 Requiere adaptador USB compatible y un router de pruebas propio.
+**Enablement listo (PR #8): `wiron quickstart` encadena todo el flujo.**
+
+Camino fácil (un comando, tras conectar el adaptador en Kali/VM):
+```bash
+cp scope.example.yml scope.yml        # tu BSSID/SSID
+export WIRON_I_HAVE_AUTHORIZATION=yes
+sudo wiron --dry-run quickstart       # previsualiza los comandos
+sudo wiron quickstart                 # ejecuta: doctor→monitor→inject→pmkid→reporte
+```
+Pasos a validar en hardware (los ejecuta el operador):
+- [x] Flujo guiado `wiron quickstart` construido y probado en dry-run.
 - [ ] Conectar adaptador y verificar: `lsusb`, `iw dev`.
-- [ ] `sudo wiron doctor` → todo en verde (o resolver avisos).
-- [ ] `cp scope.example.yml scope.yml` con tu BSSID/SSID;
-      `export WIRON_I_HAVE_AUTHORIZATION=yes`.
-- [ ] `sudo wiron monitor start wlanN --kill` → `sudo wiron inject-test wlanNmon`.
-- [ ] `sudo wiron pmkid wlanNmon rockyou.txt --duration 60 --report`.
-- [ ] Validar end-to-end: handshake/PMKID capturado, CSV/pcapng, reporte MD/JSON.
+- [ ] `sudo wiron quickstart` end-to-end contra la red de laboratorio.
+- [ ] Validar: handshake/PMKID capturado, CSV/pcapng, reporte MD/JSON.
 - [ ] Registrar resultados y ajustar lo que haga falta.
 
 ---

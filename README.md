@@ -147,6 +147,8 @@ controlado, ambos **solo** contra objetivos dentro del `scope`; `Esc` vuelve.
 ### CLI (no interactiva)
 
 ```bash
+sudo wiron quickstart            # flujo guiado 0→handshake (lo más fácil para empezar)
+sudo wiron --dry-run quickstart  # …previsualizando cada comando antes de ejecutarlo
 sudo wiron doctor                # preflight: root, iw, rfkill, herramientas…
 wiron interfaces                 # listar interfaces y capacidades
 wiron tools                      # qué herramientas están instaladas
