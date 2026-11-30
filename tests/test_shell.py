@@ -71,3 +71,25 @@ def test_fake_runner_records_calls():
     res = runner.run(["iw", "dev"])
     assert res.stdout == "salida"
     assert runner.calls == [("iw", "dev")]
+
+
+def test_run_timed_finishes_before_deadline():
+    runner = SubprocessRunner()
+    res = runner.run_timed([sys.executable, "-c", "print('ok')"], 5.0)
+    assert res.ok and "ok" in res.stdout
+
+
+def test_run_timed_terminates_long_process():
+    import time
+
+    runner = SubprocessRunner()
+    start = time.monotonic()
+    # Proceso que dormiría 10s: debe terminarse al vencer el plazo, no colgarse.
+    runner.run_timed([sys.executable, "-c", "import time; time.sleep(10)"], 0.3, grace_s=0.3)
+    assert time.monotonic() - start < 5.0
+
+
+def test_run_timed_dry_run():
+    runner = SubprocessRunner(dry_run=True)
+    res = runner.run_timed(["airodump-ng", "wlan0mon"], 10.0)
+    assert res.ok and res.stdout == ""

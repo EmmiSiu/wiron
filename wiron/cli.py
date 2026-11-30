@@ -59,6 +59,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--kill", action="store_true", help="Detener procesos interferentes (NetworkManager…)."
     )
 
+    p_mac = sub.add_parser("macchanger", help="Cambiar o mostrar la MAC de una interfaz.")
+    p_mac.add_argument("interface")
+    g_mac = p_mac.add_mutually_exclusive_group()
+    g_mac.add_argument("--random", action="store_true", help="MAC aleatoria (por defecto).")
+    g_mac.add_argument("--mac", help="Fijar una MAC concreta (aa:bb:cc:dd:ee:ff).")
+    g_mac.add_argument("--permanent", action="store_true", help="Restaurar la MAC de fábrica.")
+    g_mac.add_argument("--show", action="store_true", help="Solo mostrar la MAC actual.")
+
     p_scan = sub.add_parser("scan", help="Escanear redes (requiere interfaz en modo monitor).")
     p_scan.add_argument("interface")
     p_scan.add_argument("--duration", type=float, default=20.0, help="Duración en segundos.")
@@ -105,8 +113,11 @@ def _print_interfaces(service: WironService) -> int:
         from rich.console import Console
         from rich.table import Table
 
+        inj_label = {True: "sí", False: "no", None: "?"}
         table = Table(title="Interfaces WiFi detectadas")
-        for col in ("Interfaz", "Chipset/Driver", "Modo", "Monitor", "Bandas", "USB", "Score"):
+        for col in (
+            "Interfaz", "Chipset/Driver", "Modo", "Monitor", "Inyección", "Bandas", "USB", "Score"
+        ):
             table.add_column(col)
         for scored in ranked:
             i = scored.interface
@@ -115,6 +126,7 @@ def _print_interfaces(service: WironService) -> int:
                 i.chipset or i.driver or "—",
                 i.mode.value,
                 "sí" if i.supports_monitor else "no",
+                inj_label[i.supports_injection],
                 ", ".join(b.value for b in i.bands) or "—",
                 "sí" if i.is_usb else "no",
                 str(scored.score),
@@ -171,6 +183,21 @@ def _print_doctor(service: WironService) -> int:
             print(f"[{r.severity.value:5}] {r.name}: {r.detail}")
     has_error = any(r.severity is Severity.ERROR for r in results)
     return 1 if has_error else 0
+
+
+def _run_macchanger(service: WironService, args: argparse.Namespace) -> int:
+    if args.show:
+        info = service.show_mac(args.interface)
+        if not info:
+            print("No se pudo leer la MAC.")
+            return 1
+        for key, value in info.items():
+            print(f"  {key}: {value}")
+        return 0
+    mode = "set" if args.mac else "permanent" if args.permanent else "random"
+    new_mac = service.change_mac(args.interface, mode=mode, mac=args.mac)
+    print(f"Nueva MAC de {args.interface}: {new_mac}")
+    return 0 if new_mac else 1
 
 
 def _run_monitor(service: WironService, args: argparse.Namespace) -> int:
@@ -309,6 +336,8 @@ def main(argv: list[str] | None = None) -> int:
             return _print_tools(service)
         if command == "monitor":
             return _run_monitor(service, args)
+        if command == "macchanger":
+            return _run_macchanger(service, args)
         if command == "scan":
             return _run_scan(service, args)
         if command == "inject-test":

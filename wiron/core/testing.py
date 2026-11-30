@@ -94,3 +94,14 @@ class FakeRunner:
             stderr="",
             duration_s=0.0,
         )
+
+    def run_timed(
+        self,
+        argv: list[str],
+        duration_s: float,
+        *,
+        grace_s: float = 3.0,
+    ) -> CommandResult:
+        # En los tests no hay proceso real: se comporta como ``run`` (registra la
+        # llamada y devuelve la respuesta configurada o un resultado vacío).
+        return self.run(argv)

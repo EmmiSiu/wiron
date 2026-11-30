@@ -69,6 +69,21 @@ class CommandRunner(Protocol):
         """Ejecuta ``argv`` y devuelve un :class:`CommandResult`."""
         ...
 
+    def run_timed(
+        self,
+        argv: list[str],
+        duration_s: float,
+        *,
+        grace_s: float = 3.0,
+    ) -> CommandResult:
+        """Ejecuta un proceso de larga duración acotado por tiempo.
+
+        Tras ``duration_s`` segundos se termina ordenadamente (SIGTERM) para que
+        el proceso cierre sus ficheros (CSV/pcapng), y solo se fuerza (SIGKILL)
+        si no responde en ``grace_s``.
+        """
+        ...
+
     def which(self, binary: str) -> str | None:
         """Devuelve la ruta del binario si está en el PATH, o ``None``."""
         ...
@@ -181,6 +196,54 @@ class SubprocessRunner:
                 stderr=result.stderr,
             )
         return result
+
+    def run_timed(
+        self,
+        argv: list[str],
+        duration_s: float,
+        *,
+        grace_s: float = 3.0,
+    ) -> CommandResult:
+        _validate_argv(argv)
+        binary = argv[0]
+        self._check_allowed(binary)
+
+        if self.dry_run:
+            logger.info("[dry-run] (%.0fs) %s", duration_s, " ".join(argv))
+            return CommandResult(tuple(argv), 0, "", "", 0.0)
+
+        resolved = self.which(binary) if "/" not in binary else binary
+        if resolved is None:
+            raise ToolNotAvailableError(binary)
+        real_argv = [resolved, *argv[1:]]
+
+        logger.debug("Ejecutando (acotado %.0fs): %s", duration_s, " ".join(argv))
+        start = time.monotonic()
+        # Popen permite controlar la terminación: dejamos correr el proceso el
+        # tiempo deseado y luego lo paramos con SIGTERM (graceful) → SIGKILL.
+        proc = subprocess.Popen(  # noqa: S603  (argv como lista, sin shell=True)
+            real_argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            stdout, stderr = proc.communicate(timeout=duration_s)
+        except subprocess.TimeoutExpired:
+            proc.terminate()  # SIGTERM: deja que cierre CSV/pcapng
+            try:
+                stdout, stderr = proc.communicate(timeout=grace_s)
+            except subprocess.TimeoutExpired:
+                proc.kill()  # SIGKILL como último recurso
+                stdout, stderr = proc.communicate()
+
+        return CommandResult(
+            argv=tuple(argv),
+            returncode=proc.returncode if proc.returncode is not None else 0,
+            stdout=stdout or "",
+            stderr=stderr or "",
+            duration_s=time.monotonic() - start,
+        )
 
 
 def default_runner() -> SubprocessRunner:

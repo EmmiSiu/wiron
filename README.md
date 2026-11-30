@@ -151,6 +151,7 @@ wiron --dry-run monitor start wlan0   # previsualizar comandos sin ejecutarlos
 sudo wiron monitor start wlan0   # activar modo monitor (método iw)
 sudo wiron monitor start wlan0 --method airmon-ng --kill
 sudo wiron monitor stop wlan0    # restaurar managed
+sudo wiron macchanger wlan0 --random      # MAC aleatoria (o --mac / --permanent / --show)
 sudo wiron scan wlan0mon --duration 30 --channel 6
 
 # Pipeline PMKID → 22000 → crack
