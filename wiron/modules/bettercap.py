@@ -32,7 +32,17 @@ class Bettercap(ToolWrapper):
             argv += ["-eval", eval_cmds]
         return argv
 
-    def build_launch_command(self, interface: str, *, caplet: str | None = None) -> list[str]:
-        """Prepara (sin ejecutar) el comando de lanzamiento de bettercap."""
+    def build_launch_command(
+        self,
+        interface: str,
+        *,
+        caplet: str | None = None,
+        eval_cmds: str | None = None,
+    ) -> list[str]:
+        """Prepara (sin ejecutar) el comando de lanzamiento de bettercap.
+
+        ``caplet`` carga un archivo ``.cap``; ``eval_cmds`` inyecta comandos en
+        línea (lo usan los caplets con nombre de WIRON). Pueden combinarse.
+        """
         self.require()
-        return self.build_argv(interface, caplet=caplet)
+        return self.build_argv(interface, caplet=caplet, eval_cmds=eval_cmds)

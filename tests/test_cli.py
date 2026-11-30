@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from tests.conftest import IW_DEV, IW_PHY0, IW_PHY1
-from wiron.cli import _build_parser, _print_interfaces, _print_tools
+from wiron.cli import _build_parser, _print_caplets, _print_interfaces, _print_tools
 from wiron.core.testing import FakeRunner
 from wiron.services import WironService
 
@@ -76,3 +76,21 @@ def test_print_tools_renders(service: WironService, capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "aircrack-ng" in out
+
+
+def test_parser_caplets():
+    args = _build_parser().parse_args(["caplets"])
+    assert args.command == "caplets"
+
+
+def test_parser_bettercap_caplet():
+    args = _build_parser().parse_args(["bettercap", "wlan0mon", "--caplet", "wifi-recon"])
+    assert args.command == "bettercap"
+    assert args.caplet == "wifi-recon"
+
+
+def test_print_caplets_renders(service: WironService, capsys):
+    rc = _print_caplets(service)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "wifi-recon" in out and "bettercap -eval" in out

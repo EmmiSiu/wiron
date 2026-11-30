@@ -174,7 +174,9 @@ sudo wiron scan wlan0mon --report        # escanea y escribe reporte MD/JSON
 sudo wiron pmkid wlan0mon rockyou.txt --report
 
 # Reconocimiento y perfiles
-sudo wiron bettercap wlan0mon            # lanza bettercap (interactivo)
+wiron caplets                            # caplets de bettercap con nombre
+sudo wiron bettercap wlan0mon --caplet wifi-recon   # recon 802.11 (observación)
+sudo wiron bettercap wlan0mon            # bettercap "pelado" (interactivo)
 sudo wiron kismet wlan1                  # lanza kismet (interactivo)
 wiron profiles                           # perfiles de ataque disponibles
 sudo wiron quickstart --profile pmkid-quick

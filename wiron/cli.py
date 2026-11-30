@@ -80,10 +80,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("wordlists", help="Listar wordlists disponibles.")
     sub.add_parser("profiles", help="Listar perfiles de ataque disponibles.")
+    sub.add_parser("caplets", help="Listar caplets de bettercap con nombre.")
 
     p_bc = sub.add_parser("bettercap", help="Lanzar bettercap (reconocimiento/MITM).")
     p_bc.add_argument("interface")
-    p_bc.add_argument("--caplet", default=None, help="Caplet de bettercap a cargar.")
+    p_bc.add_argument(
+        "--caplet",
+        default=None,
+        help="Caplet con nombre (ver 'wiron caplets') o ruta a un archivo .cap.",
+    )
 
     p_ki = sub.add_parser("kismet", help="Lanzar kismet (sniffer 802.11 pasivo).")
     p_ki.add_argument("interface")
@@ -284,6 +289,15 @@ def _print_profiles(service: WironService) -> int:
     return 0
 
 
+def _print_caplets(service: WironService) -> int:
+    caplets = service.caplets()
+    print(f"Caplets de bettercap disponibles: {len(caplets)}")
+    for name, c in caplets.items():
+        print(f"  {name:16} {c.description}")
+        print(f"    $ bettercap -eval \"{c.eval_string()}\"")
+    return 0
+
+
 def _launch_interactive(argv: list[str], *, dry_run: bool) -> int:
     if dry_run:
         print("[dry-run] " + " ".join(argv))
@@ -439,6 +453,8 @@ def main(argv: list[str] | None = None) -> int:
             return _print_wordlists(service)
         if command == "profiles":
             return _print_profiles(service)
+        if command == "caplets":
+            return _print_caplets(service)
         if command == "bettercap":
             return _run_bettercap(service, args)
         if command == "kismet":
