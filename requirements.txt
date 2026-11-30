@@ -1,0 +1,11 @@
+# Dependencias de runtime de WIRON (Python 3.11+).
+#
+# NOTA: las herramientas de pentesting (aircrack-ng, wifite, hashcat, bettercap,
+# kismet, hcxtools, reaver, ...) NO se instalan desde pip. Se instalan con
+# `install.sh` mediante apt / repositorios oficiales de Kali/Debian.
+#
+# Para desarrollo (tests, lint, tipos) usar:  pip install -e ".[dev]"
+
+textual>=0.60,<1.0
+rich>=13.7
+PyYAML>=6.0

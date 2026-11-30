@@ -1,0 +1,177 @@
+"""Interfaz de línea de comandos de WIRON.
+
+Sin subcomando lanza la TUI Textual. Con subcomando ofrece operaciones no
+interactivas (útiles para scripting, CI y entornos sin TTY). El disclaimer legal
+se muestra en todo arranque.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+
+from wiron import __version__
+from wiron.config import load_config
+from wiron.core.exceptions import WironError
+from wiron.disclaimer import SHORT_BANNER, render_disclaimer
+from wiron.logging_setup import setup_logging
+from wiron.services import WironService
+
+logger = logging.getLogger("wiron")
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="wiron",
+        description="WIRON — framework de auditoría WiFi para pruebas AUTORIZADAS.",
+        epilog=SHORT_BANNER,
+    )
+    parser.add_argument("--version", action="version", version=f"WIRON {__version__}")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Logging en modo DEBUG.")
+    parser.add_argument(
+        "--no-banner", action="store_true", help="No mostrar el disclaimer al arrancar."
+    )
+
+    sub = parser.add_subparsers(dest="command")
+
+    sub.add_parser("tui", help="Lanzar la interfaz TUI (por defecto).")
+    sub.add_parser("interfaces", help="Listar interfaces WiFi detectadas.")
+    sub.add_parser("tools", help="Mostrar herramientas integradas y su disponibilidad.")
+
+    p_mon = sub.add_parser("monitor", help="Gestionar el modo monitor.")
+    p_mon.add_argument("action", choices=["start", "stop"])
+    p_mon.add_argument("interface")
+    p_mon.add_argument(
+        "--method", choices=["iw", "airmon-ng"], default="iw", help="Método (por defecto: iw)."
+    )
+    p_mon.add_argument(
+        "--kill", action="store_true", help="Detener procesos interferentes (NetworkManager…)."
+    )
+
+    p_scan = sub.add_parser("scan", help="Escanear redes (requiere interfaz en modo monitor).")
+    p_scan.add_argument("interface")
+    p_scan.add_argument("--duration", type=float, default=20.0, help="Duración en segundos.")
+    p_scan.add_argument("--channel", type=int, default=None, help="Fijar un canal.")
+
+    return parser
+
+
+# --------------------------------------------------------------------------- #
+#  Renderizado (Rich si está disponible; texto plano como fallback)
+# --------------------------------------------------------------------------- #
+def _print_interfaces(service: WironService) -> int:
+    ranked = service.rank_interfaces()
+    try:
+        from rich.console import Console
+        from rich.table import Table
+
+        table = Table(title="Interfaces WiFi detectadas")
+        for col in ("Interfaz", "Chipset/Driver", "Modo", "Monitor", "Bandas", "USB", "Score"):
+            table.add_column(col)
+        for scored in ranked:
+            i = scored.interface
+            table.add_row(
+                i.name,
+                i.chipset or i.driver or "—",
+                i.mode.value,
+                "sí" if i.supports_monitor else "no",
+                ", ".join(b.value for b in i.bands) or "—",
+                "sí" if i.is_usb else "no",
+                str(scored.score),
+            )
+        Console().print(table)
+    except Exception:  # noqa: BLE001 - fallback sin rich
+        for scored in ranked:
+            i = scored.interface
+            print(f"{i.name:12} {i.mode.value:8} monitor={i.supports_monitor} score={scored.score}")
+    if not ranked:
+        print("No se detectaron interfaces WiFi.")
+    return 0
+
+
+def _print_tools(service: WironService) -> int:
+    status = service.tool_status()
+    installed = sum(1 for _, ok in status if ok)
+    try:
+        from rich.console import Console
+        from rich.table import Table
+
+        table = Table(title=f"Herramientas integradas ({installed}/{len(status)} instaladas)")
+        for col in ("Herramienta", "Categoría", "Instalada", "Paquete apt"):
+            table.add_column(col)
+        for tool, ok in status:
+            table.add_row(tool.name, tool.category, "✓" if ok else "✗", tool.apt_package)
+        Console().print(table)
+    except Exception:  # noqa: BLE001
+        for tool, ok in status:
+            print(f"[{'x' if ok else ' '}] {tool.name} ({tool.category})")
+    return 0
+
+
+def _run_monitor(service: WironService, args: argparse.Namespace) -> int:
+    if args.action == "start":
+        result = service.enable_monitor(
+            args.interface, method=args.method, kill_interfering=args.kill
+        )
+    else:
+        result = service.disable_monitor(args.interface, method=args.method)
+    status = "OK" if result.success else "FALLO"
+    print(f"[{status}] {result.interface}: {result.previous_mode.value} → {result.new_mode.value} "
+          f"(método {result.method}). {result.message}")
+    return 0 if result.success else 1
+
+
+def _run_scan(service: WironService, args: argparse.Namespace) -> int:
+    networks = service.scan(args.interface, duration_s=args.duration, channel=args.channel)
+    print(f"Redes detectadas: {len(networks)}")
+    for net in networks:
+        print(f"  {net.ssid or '<oculto>':24} {net.bssid}  ch{net.channel}  "
+              f"{net.encryption}  {net.signal_dbm} dBm  clientes={len(net.clients)}")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
+#  Entry point
+# --------------------------------------------------------------------------- #
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    config = load_config()
+    setup_logging(level=logging.DEBUG if args.verbose else logging.INFO, log_dir=config.logs_dir)
+
+    if not args.no_banner:
+        print(render_disclaimer(), file=sys.stderr)
+
+    command = args.command or "tui"
+
+    try:
+        if command == "tui":
+            from wiron.tui import run
+
+            run()
+            return 0
+
+        service = WironService(config=config)
+        if command == "interfaces":
+            return _print_interfaces(service)
+        if command == "tools":
+            return _print_tools(service)
+        if command == "monitor":
+            return _run_monitor(service, args)
+        if command == "scan":
+            return _run_scan(service, args)
+    except WironError as exc:
+        logger.error("%s", exc)
+        return 2
+    except KeyboardInterrupt:
+        print("\nInterrumpido.", file=sys.stderr)
+        return 130
+
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
