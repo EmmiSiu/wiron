@@ -88,6 +88,9 @@ DKMS. En Kali: `sudo apt install realtek-rtl88xxau-dkms`.
 
 ## Instalación
 
+> ¿En Windows? Consulta **[docs/ENTORNO.md](docs/ENTORNO.md)** para montar el
+> entorno (Kali nativo o VM con USB passthrough) antes de instalar.
+
 ### Kali/Debian (uso real)
 
 ```bash

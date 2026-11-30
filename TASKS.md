@@ -37,14 +37,14 @@ Objetivo: que las capturas largas terminen limpias y utilidades de apoyo. (PR #6
 - [x] Dry-run uniforme (previsualiza aunque falte la herramienta).
 - [x] Tests (125 en total) + PR.
 
-## Sprint 3 — Entorno de ejecución (docs/infra) `[ ]`
+## Sprint 3 — Entorno de ejecución (docs/infra) `[x]`
 Objetivo: pasar de Windows a un Linux con acceso real al adaptador.
-- [ ] Guía **Kali nativo** (dual-boot / equipo dedicado).
-- [ ] Guía **VM + USB passthrough** (VirtualBox/VMware; o `usbipd` para WSL si
-      aplica) para pasar el adaptador USB al Linux invitado.
-- [ ] Checklist de hardware y drivers (AR9271, RTL8812AU/DKMS, MT76…).
-- [ ] Afinar `install.sh` si hace falta tras pruebas.
-- [ ] PR (docs).
+(PR #7 · `docs/ENTORNO.md`)
+- [x] Guía **Kali nativo** (dual-boot / equipo dedicado).
+- [x] Guía **VM + USB passthrough** (VirtualBox/VMware) y nota sobre WSL2.
+- [x] Checklist de hardware y drivers (AR9271, RTL8812AU/DKMS, MT76…).
+- [x] Troubleshooting común + verificación con `wiron doctor`.
+- [~] Afinar `install.sh`: pendiente de las pruebas reales (Sprint 4).
 
 ## Sprint 4 — Primera prueba en hardware real (operador) `[ ]`
 Objetivo: de 0 a primer handshake/PMKID contra una red PROPIA autorizada.
