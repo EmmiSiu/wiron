@@ -1,0 +1,50 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# ---- Testing / tipos / lint ----
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Artefactos de ejecución de WIRON ----
+# Capturas y reportes NUNCA deben versionarse: pueden contener datos sensibles
+# del engagement (handshakes, MAC de clientes, etc.).
+captures/*
+!captures/.gitkeep
+reports/*
+!reports/.gitkeep
+wordlists/*
+!wordlists/.gitkeep
+logs/
+*.cap
+*.pcap
+*.pcapng
+*.hccapx
+*.hc22000
+*.22000
+*.kismet
+*-01.csv
+
+# ---- Alcance / consentimiento del engagement (datos sensibles) ----
+scope.yml
+scope.yaml
+*.scope.yml
+*.scope.yaml
+
+# ---- SO / editores ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,15 @@
+# Normaliza finales de línea: evita que un host Windows rompa los scripts Bash
+# y el código Python con CRLF cuando se ejecutan dentro de Kali/Docker.
+* text=auto eol=lf
+
+*.sh   text eol=lf
+*.py   text eol=lf
+*.cfg  text eol=lf
+*.toml text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+
+*.png binary
+*.jpg binary
+*.gz  binary
